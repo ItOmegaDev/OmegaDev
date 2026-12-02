@@ -1,26 +1,53 @@
-# Omega - Landing
+<div align="center">
 
-Personal site of **Omega (`ItOmegaDev`)** - Software Engineer, Full-Stack & Infrastructure.
-Cinematic single-page portfolio: WebGL scene, kinetic typography, pinned project gallery.
+<img src="web/public/icon-192.png" width="88" height="88" alt="Omega mark" />
 
-**Live (new design):** https://dev.0mega.pp.ua
-**Live (previous terminal build):** https://0mega.pp.ua
+# Omega
+
+**Full-stack and infrastructure engineer from Ukraine.**
+This is my portfolio - a single page built as a small cinematic WebGL scene, not a template.
+
+[Live site](https://dev.0mega.pp.ua) · [Telegram](https://t.me/ItOmega) · [GitHub](https://github.com/ItOmegaDev)
+
+</div>
+
+![Omega landing, dark theme](docs/screenshots/home-dark.png)
 
 ---
 
 ## What it is
 
-A single-page portfolio driven by one JSON document. Sections:
+One JSON document drives the whole site. Change `api/data/profile.json`, bump its `version`,
+restart - and the page, the gallery and the API update together. There is no CMS and no admin
+panel to keep alive.
 
-- **Hero** - identity, age, role, typewriter subtitle, primary CTA (Telegram).
-- **About** - 15 y.o., engineering directions, stats.
-- **Projects** - 9 selected projects in a scroll-pinned horizontal gallery.
-- **Services** - pricing cards + engagement terms.
-- **Stack** - grouped tooling.
-- **Contact** - links, community.
+| Section | What lives there |
+| --- | --- |
+| Hero | identity, age, role, typewriter subtitle, primary action |
+| About | engineering directions and a few honest numbers |
+| Projects | 9 selected projects in a scroll-pinned horizontal gallery |
+| Services | engagement formats and terms |
+| Stack | grouped tooling, counted from the same JSON |
+| Contact | direct links and the community channel |
 
-Two themes (dark / light) with a toggle, two languages (UK / EN), anchor navigation.
-Content comes from `api/data/profile.json`; the API refreshes it at runtime.
+The interface ships in two languages (UK / EN) and two themes (dark / light). Both choices
+persist in `localStorage`, and both switches animate: the theme wipes in as a circle from the
+toggle button, the language blooms from the same control, using the View Transitions API.
+
+## Screens
+
+<table>
+  <tr>
+    <td><img src="docs/screenshots/home-light.png" alt="Light theme" /></td>
+    <td><img src="docs/screenshots/mobile-dark.png" alt="Mobile, dark theme" width="240" /></td>
+  </tr>
+  <tr>
+    <td align="center"><em>Light theme</em></td>
+    <td align="center"><em>Mobile</em></td>
+  </tr>
+</table>
+
+![Pinned project gallery](docs/screenshots/projects-dark.png)
 
 ---
 
@@ -29,72 +56,67 @@ Content comes from `api/data/profile.json`; the API refreshes it at runtime.
 | Layer | Technology |
 | --- | --- |
 | Frontend | React 19, TypeScript, Vite 6 |
-| 3D | `three` (raw WebGL renderer, lazy-loaded chunk) |
-| Styling | Hand-written CSS with custom properties (dark + light) |
-| Motion | `motion` (Framer Motion) for reveals + CSS keyframes for ambience |
-| Fonts | Geist Sans + Geist Mono (`@fontsource`, self-hosted) |
+| 3D | `three` - one raw WebGL renderer, lazy-loaded chunk |
+| Styling | Hand-written CSS with custom properties (dark + light tokens) |
+| Motion | `motion` for reveals, CSS keyframes for ambience, View Transitions for theme/language |
+| Fonts | Geist Sans + Geist Mono via `@fontsource`, self-hosted |
 | Backend | Node.js 22, Express 4, Mongoose 8 |
 | Database | MongoDB 7 (container, no published ports) |
-| Proxy | Caddy 2 (Let's Encrypt TLS, HSTS, CSP) |
+| Proxy | Caddy 2 - Let's Encrypt TLS, HSTS, CSP |
 | Deploy | Docker Compose on Ubuntu 24.04 |
 
-Page weight: ~127 KB gzipped app JS + ~125 KB gzipped lazy 3D chunk + ~7 KB gzipped CSS,
-fonts bundled, no external CDN, no runtime third-party requests.
+Page weight: **~127 KB** gzipped app JS, **~125 KB** gzipped lazy 3D chunk, **~7.5 KB** gzipped CSS.
+Fonts are bundled, there is no CDN, and the page makes no third-party requests at runtime.
 
-`web/vite.config.ts` sets `assetsInlineLimit: 0` on purpose: the edge CSP allows
-`font-src 'self'` only, so font subsets must stay as files instead of `data:` URIs.
+`web/vite.config.ts` sets `assetsInlineLimit: 0` on purpose: the edge CSP allows `font-src 'self'`
+only, so font subsets must stay as files rather than `data:` URIs.
 
 ---
 
 ## Architecture
 
 ```
-web/                     React SPA (landing)
-  src/App.tsx            nav, hero, about, pinned projects, services, stack, contact, footer
-  src/Scene.tsx          single fixed Three.js canvas (wireframe core, rings, particles)
-  src/styles.css         design tokens (dark/light), layout, responsive, reduced motion
+web/                     React SPA (the landing)
+  src/App.tsx            nav, hero, about, pinned projects, services, stack, contact
+  src/Scene.tsx          one fixed Three.js canvas - core, rings, particles, shards
+  src/styles.css         design tokens, layout, responsive rules, reduced motion
   src/fallback.ts        imports api/data/profile.json into the bundle
   src/main.tsx           font imports + render
-  public/avatar.jpg      avatar (local file, no external requests)
+  public/                avatar, brand icon set, manifest
 api/
-  src/server.js          Express: /api/profile, /api/health, serves the SPA
+  src/server.js          Express - /api/profile, /api/health, serves the SPA
   src/db.js              Mongoose models, connection, versioned seeding
   data/profile.json      single source of truth for content
-Dockerfile               multi-stage: build React → Node runtime
-docker-compose.yml       app + mongo, shares the `web` network with Caddy
-deploy/Caddyfile.snippet site block for the edge proxy
+Dockerfile               multi-stage: build React, then a Node runtime
+docker-compose.yml       app + mongo, joined to the edge proxy network
+deploy/Caddyfile.snippet site block for the proxy
 ```
 
-Notes:
+How the pieces behave:
 
-- Content is bundled at build time (`import ... from '../../api/data/profile.json'`), so the
-  first paint is always complete - no empty states, no flash. `/api/profile` refreshes it at
-  runtime; MongoDB remains the source of truth.
-- If the database is unavailable the site keeps working from the bundled copy and never
-  returns a 500 to the visitor.
-- **Versioned seeding:** `profile.json` carries a `version`. When it differs from the stored
-  document, MongoDB is updated on boot. Bump the version after editing content.
-- Theme (dark/light) and language (uk/en) are persisted in `localStorage` (`omega.theme`, `omega.lang`).
-- Theme and language switches run through the View Transitions API: theme wipes in as a circle from
-  the toggle, language blooms from the same control. Without the API (or under reduced motion) the
-  swap is instant and the theme falls back to a CSS colour fade.
-- The 3D scene is a separate ~490 KB chunk loaded after first paint. It renders a single static
-  frame when `prefers-reduced-motion: reduce` is set, pauses while the tab is hidden, and caps
-  device pixel ratio at 1.6. Palette changes retarget the existing scene, so switching theme never
-  rebuilds geometry or re-randomises the particles.
-- Icons are hand-made from the brand mark: `public/favicon.svg` (SVG), `favicon-32.png`,
-  `apple-touch-icon.png`, `icon-192/512.png` and `manifest.webmanifest`. Regenerate the PNGs from the
-  SVG if the mark changes.
+- **Content is bundled at build time.** The first paint is always complete - no empty states,
+  no flash of missing text. `/api/profile` refreshes the runtime copy, and MongoDB stays the
+  source of truth.
+- **The database is optional.** If Mongo is down the site keeps serving the bundled copy and
+  never throws a 500 at the visitor.
+- **Versioned seeding.** `profile.json` carries a `version`; when it differs from the stored
+  document, Mongo is updated on boot.
+- **The scene is built once.** Theme changes retarget the palette with an eased lerp, so
+  switching dark/light never rebuilds geometry or re-randomises particles. It renders a single
+  static frame under `prefers-reduced-motion`, pauses while the tab is hidden, and caps device
+  pixel ratio at 1.6.
+- **Icons are the brand mark.** `favicon.svg` plus PNG sizes, `apple-touch-icon.png` and
+  `manifest.webmanifest`; regenerate the PNGs from the SVG if the mark changes.
 
 ---
 
 ## Local development
 
 ```bash
-# terminal 1 - API (works without MongoDB, reads the bundled file)
+# terminal 1 - API (works without MongoDB, falls back to the bundled file)
 cd api && npm install && PORT=3000 npm run dev
 
-# terminal 2 - frontend with /api proxied to 127.0.0.1:3000
+# terminal 2 - frontend, /api proxied to 127.0.0.1:3000
 cd web && npm install && npm run dev   # http://127.0.0.1:5173
 ```
 
@@ -104,12 +126,18 @@ Type check and production build:
 cd web && npm run build      # tsc --noEmit + vite build
 ```
 
+Editing content:
+
+```bash
+$EDITOR api/data/profile.json   # bump "version" so the database reseeds
+```
+
 ---
 
 ## Deployment
 
-The new design runs as `landing-dev` on port 3000 behind Caddy at `dev.0mega.pp.ua`.
-`0mega.pp.ua` still serves the previous terminal build from `~/apps/omegadev` and is left alone.
+The new design runs as the `landing-dev` Compose project on port 3000, behind Caddy at
+`dev.0mega.pp.ua`. The previous terminal build stays at `0mega.pp.ua` and is left untouched.
 
 ```bash
 rsync -az --delete -e "ssh -p 5555" \
@@ -120,17 +148,8 @@ rsync -az --delete -e "ssh -p 5555" \
 ssh -p 5555 omega@k.ipit.ooo 'cd ~/apps/landing-dev && docker compose up -d --build'
 ```
 
-The compose file keeps `name: landing-dev`; never overwrite or drop it - it is what keeps this
-deployment separate from `landing`.
-
-Public hosts on that server:
-
-| Host | Serves |
-| --- | --- |
-| `dev.0mega.pp.ua` | this design (`landing-dev:3000`) |
-| `0mega.pp.ua` | previous terminal build (`omegadev`) |
-| `0mega.pp.ua/<token>` | compatibility route: old public invoice links → `rahunoktest:4000` |
-| `r.0mega.pp.ua`, `omegasmp.pp.ua`, `k.ipit.ooo` | the "Rahunok" application (`rahunoktest:4000`) |
+The compose file keeps `name: landing-dev` and is excluded from rsync on purpose - it is what
+keeps this deployment separate from the other projects on the host.
 
 ### Operations
 
@@ -143,20 +162,21 @@ ssh -p 5555 omega@k.ipit.ooo 'docker exec landing-dev-db mongosh landing --quiet
 Backup:
 
 ```bash
-ssh -p 5555 omega@k.ipit.ooo 'docker exec landing-dev-db mongodump --db landing --archive' > landing-$(date +%F).archive
+ssh -p 5555 omega@k.ipit.ooo 'docker exec landing-dev-db mongodump --db landing --archive' \
+  > landing-$(date +%F).archive
 ```
 
 ---
 
 ## Security
 
-- Application container: non-root (`USER node`), `read_only`, `tmpfs /tmp`, `cap_drop: ALL`,
-  `no-new-privileges`.
+- App container runs as non-root (`USER node`) with `read_only`, `tmpfs /tmp`, `cap_drop: ALL`
+  and `no-new-privileges`.
 - MongoDB publishes no ports and lives only on the internal network.
-- Only Caddy is exposed (80/443).
-- CSP without `unsafe-eval`, `frame-ancestors 'none'`, `form-action 'none'`, plus HSTS and nosniff.
-- No secrets in the repository; the only configuration is `MONGO_URL` in Compose.
-- `/api/*` is rate limited (90 requests per minute per IP).
+- Only the reverse proxy is exposed (80/443); TLS, HSTS and the CSP are terminated at the edge.
+- CSP without `unsafe-eval`, with `frame-ancestors 'none'`, `form-action 'none'` and nosniff.
+- No secrets in the repository; the only configuration is `MONGO_URL` from the environment.
+- `/api/*` is rate limited to 90 requests per minute per IP.
 
 ---
 
@@ -164,10 +184,10 @@ ssh -p 5555 omega@k.ipit.ooo 'docker exec landing-dev-db mongodump --db landing 
 
 - [x] Cinematic Three.js scene with scroll-driven camera
 - [x] Pinned horizontal project gallery
-- [x] Dark / light theme toggle, UK / EN
+- [x] Dark / light theme toggle and UK / EN, with animated transitions
 - [x] Geist typography, self-hosted fonts
 - [x] Reduced-motion fallbacks for scene, gallery and reveals
-- [ ] Screenshots or previews for the strongest projects
+- [ ] Screenshots or previews inside the strongest project cards
 - [ ] `og:image` generated at build time instead of reusing the avatar
 
 ## License
