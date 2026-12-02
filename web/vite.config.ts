@@ -13,5 +13,8 @@ export default defineConfig({
   build: {
     target: 'es2022',
     cssMinify: true,
+    // Fonts must stay as files: the edge CSP allows `font-src 'self'` only,
+    // so Vite must never inline a subset as a data: URI.
+    assetsInlineLimit: 0,
   },
 });

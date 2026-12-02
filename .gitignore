@@ -7,3 +7,5 @@ web/.vite/
 !.env.example
 .DS_Store
 SECURITY-NOTES.local.md
+
+.agents/

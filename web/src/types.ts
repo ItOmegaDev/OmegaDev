@@ -56,6 +56,7 @@ export interface Profile {
   version?: string;
   brand: string;
   handle: string;
+  age?: number;
   title: Localized;
   subtitle: Localized;
   status: Localized;

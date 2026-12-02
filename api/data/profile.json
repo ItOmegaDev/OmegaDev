@@ -1,7 +1,8 @@
 {
-  "version": "2026-11-03-3",
+  "version": "2026-12-02-1",
   "brand": "Omega",
   "handle": "ItOmegaDev",
+  "age": 15,
   "title": {
     "uk": "Software Engineer",
     "en": "Software Engineer"
@@ -19,11 +20,11 @@
     "en": "Ukraine · remote"
   },
   "intro": {
-    "uk": "Проєктую, розробляю та розгортаю вебзастосунки повного циклу — від інтерфейсу до серверної інфраструктури. Працюю з акцентом на надійність, продуктивність і чисту архітектуру.",
-    "en": "I design, build and deploy full-cycle web applications — from the interface down to the server infrastructure. My focus is reliability, performance and clean architecture."
+    "uk": "Проєктую, розробляю та розгортаю вебзастосунки повного циклу - від інтерфейсу до серверної інфраструктури. Працюю з акцентом на надійність, продуктивність і чисту архітектуру.",
+    "en": "I design, build and deploy full-cycle web applications - from the interface down to the server infrastructure. My focus is reliability, performance and clean architecture."
   },
   "meta": {
-    "uk": "Junior за посадою, інженер за підходом: частина напрямків — практичний досвід, частина — те, що активно вивчаю.",
+    "uk": "Junior за посадою, інженер за підходом: частина напрямків - практичний досвід, частина - те, що активно вивчаю.",
     "en": "Junior by title, engineer by approach: some areas are hands-on experience, others are what I am actively learning."
   },
   "focus": [
@@ -33,8 +34,8 @@
         "en": "Web"
       },
       "text": {
-        "uk": "React, Next.js, TypeScript — інтерфейси, які швидко вантажаться.",
-        "en": "React, Next.js, TypeScript — interfaces that load fast."
+        "uk": "React, Next.js, TypeScript - інтерфейси, які швидко вантажаться.",
+        "en": "React, Next.js, TypeScript - interfaces that load fast."
       }
     },
     {
@@ -68,8 +69,8 @@
       },
       "year": "2026",
       "status": {
-        "uk": "UI-прототип",
-        "en": "UI prototype"
+        "uk": "Покинуто",
+        "en": "Abandoned"
       },
       "summary": {
         "uk": "Панель керування ігровими серверами: ноди, черги задач, маркетплейс eggs, білінг і мультитенантність.",
@@ -98,8 +99,8 @@
       ]
     },
     {
-      "id": "edgeproxy",
-      "name": "EdgeProxy",
+      "id": "omegaproxy",
+      "name": "OmegaProxy",
       "category": {
         "uk": "Мережі / проксі",
         "en": "Networking / proxy"
@@ -110,8 +111,8 @@
         "en": "In development"
       },
       "summary": {
-        "uk": "Edge-проксі з бінарним мультиплексором тунелів, ACME-сертифікатами та контролем навантаження.",
-        "en": "Edge proxy with a binary tunnel multiplexer, ACME certificates and load control."
+        "uk": "Self-hosted edge-проксі: бінарний мультиплексор тунелів, Go-агент, Node.js control plane і React-дашборд. TLS-термінація, ACME-сертифікати, rate limiting.",
+        "en": "Self-hosted edge reverse proxy: binary tunnel multiplexer, Go CLI agent, Node.js control plane and React dashboard. TLS termination, ACME certificates, rate limiting."
       },
       "highlights": [
         {
@@ -132,17 +133,18 @@
         "Node.js",
         "React",
         "PostgreSQL",
-        "Docker"
+        "Docker",
+        "Firebase"
       ]
     },
     {
-      "id": "omegasmp",
-      "name": "OmegaSMP",
+      "id": "omegamc",
+      "name": "OmegaMC",
       "category": {
         "uk": "Ігрова інфраструктура",
         "en": "Game infrastructure"
       },
-      "year": "2025—2026",
+      "year": "2025-2026",
       "status": {
         "uk": "Працює",
         "en": "Live"
@@ -157,8 +159,8 @@
           "en": "Pre-world authorization: Discord linking plus a local password inside a limbo world."
         },
         {
-          "uk": "Geyser/Floodgate — Bedrock-гравці в одному світі з Java без окремих правил.",
-          "en": "Geyser/Floodgate — Bedrock players share the world with Java under the same rules."
+          "uk": "Geyser/Floodgate - Bedrock-гравці в одному світі з Java без окремих правил.",
+          "en": "Geyser/Floodgate - Bedrock players share the world with Java under the same rules."
         },
         {
           "uk": "Панель, логи та резервні копії; усе поза бекендом закрито від публічної мережі.",
@@ -180,32 +182,33 @@
         "uk": "Java-плагіни",
         "en": "Java plugins"
       },
-      "year": "2025—2026",
+      "year": "2025-2026",
       "status": {
         "uk": "Працює",
         "en": "Live"
       },
       "summary": {
-        "uk": "Velocity-плагін, що зв'язує Minecraft-акаунт із Discord і вимагає пароль до входу у гру.",
-        "en": "Velocity plugin that links a Minecraft account to Discord and requires a password before joining."
+        "uk": "Velocity-плагін (v2.0): зв'язує Minecraft-акаунт із Discord, вимагає пароль до входу, підтримує Paper/Purpur і Velocity. Один jar для обох платформ.",
+        "en": "Velocity plugin (v2.0): links a Minecraft account to Discord, requires a password before joining, supports Paper/Purpur and Velocity. One jar for both platforms."
       },
       "highlights": [
         {
-          "uk": "Код верифікації в limbo + підтвердження командою в Discord.",
-          "en": "Verification code in limbo plus confirmation with a Discord command."
+          "uk": "Discord-верифікація: код у грі + підтвердження командою в Discord.",
+          "en": "Discord verification: in-game code plus confirmation via a Discord command."
         },
         {
-          "uk": "Паролі у BCrypt, ліміти спроб, тимчасові сесії після transfer-переходу.",
-          "en": "BCrypt password hashes, attempt limits, temporary sessions after a transfer hop."
+          "uk": "Паролі в BCrypt, IP rate limiting, IP-bound сесії на 20 хв.",
+          "en": "BCrypt password hashes, IP rate limiting, IP-bound sessions for 20 minutes."
         },
         {
-          "uk": "Плагін-компаньйон для бекенду віддає Discord-нік у TAB і чат через PlaceholderAPI.",
-          "en": "A companion backend plugin exposes the Discord nickname to TAB and chat via PlaceholderAPI."
+          "uk": "Paper dialog UI для 1.21.6+, chat fallback для старих клієнтів, PlaceholderAPI і TAB.",
+          "en": "Paper dialog UI for 1.21.6+, chat fallback for older clients, PlaceholderAPI and TAB."
         }
       ],
       "stack": [
         "Java 25",
         "Velocity",
+        "Paper/Purpur",
         "JDA",
         "BCrypt",
         "PlaceholderAPI"
@@ -220,8 +223,8 @@
       },
       "year": "2026",
       "status": {
-        "uk": "Демо",
-        "en": "Demo"
+        "uk": "Покинуто",
+        "en": "Abandoned"
       },
       "summary": {
         "uk": "Браузерна операційна система на чистому HTML/CSS/JS: вікна, термінал, файли, редактор.",
@@ -229,8 +232,8 @@
       },
       "highlights": [
         {
-          "uk": "Без збірки та зовнішніх бібліотек — відкривається навіть із файлу.",
-          "en": "No build step and no external libraries — it runs even from a local file."
+          "uk": "Без збірки та зовнішніх бібліотек - відкривається навіть із файлу.",
+          "en": "No build step and no external libraries - it runs even from a local file."
         },
         {
           "uk": "Віртуальна файлова система та термінал із 15+ командами й автодоповненням.",
@@ -284,6 +287,119 @@
         "Express",
         "Firebase",
         "Recharts"
+      ]
+    },
+    {
+      "id": "adminmc",
+      "name": "AdminMC",
+      "category": {
+        "uk": "Java-плагіни",
+        "en": "Java plugins"
+      },
+      "year": "2025-2026",
+      "status": {
+        "uk": "Працює",
+        "en": "Live"
+      },
+      "summary": {
+        "uk": "Плагін адміністрування Minecraft Survival-серверів з ролевою моделлю доступу (user/staff/owner), блокуванням команд, банами з тривалістю, vanish-режимом і аудит-логом.",
+        "en": "Administration plugin for Minecraft Survival servers with role-based access control (user/staff/owner), command blocking, timed bans, vanish mode and an audit log."
+      },
+      "highlights": [
+        {
+          "uk": "RBAC зі спадкуванням прав, зберігання ролей за UUID (стійкість до зміни ніків).",
+          "en": "RBAC with permission inheritance, roles stored by UUID (immune to name changes)."
+        },
+        {
+          "uk": "Блокування команд із захистом від обходу через namespace/alias, фільтрація автодоповнення.",
+          "en": "Command blocking with namespace/alias bypass prevention and tab-completion filtering."
+        },
+        {
+          "uk": "15+ адмін-команд, перевірка інвентаря, атомарний запис файлів, YAML-конфіг.",
+          "en": "15+ admin commands, inventory inspection, atomic file writes, YAML config."
+        }
+      ],
+      "stack": [
+        "Java",
+        "Paper/Purpur/Spigot",
+        "YAML"
+      ]
+    },
+    {
+      "id": "omegadrive",
+      "name": "OmegaDrive",
+      "category": {
+        "uk": "Хмара / сховище",
+        "en": "Cloud / storage"
+      },
+      "year": "2026",
+      "status": {
+        "uk": "В розробці",
+        "en": "In development"
+      },
+      "summary": {
+        "uk": "Self-hosted хмарне сховище (OneDrive-подібне) з веб-редагуванням документів. Phase 1 готова: авторизація з 2FA/OAuth, папки, chunked upload, версії, кошик, share-посилання, коментарі, активність, прев'ю, пошук. Phase 2 (Collabora, S3) запланована.",
+        "en": "Self-hosted cloud storage (OneDrive-like) with web document editing. Phase 1 done: auth with 2FA/OAuth, folders, chunked upload, versions, trash, share links, comments, activity, previews, search. Phase 2 (Collabora, S3) planned."
+      },
+      "highlights": [
+        {
+          "uk": "Backend на Go 1.22 (chi, pgx, go-redis, minio-go), frontend React 18 + Vite + TS.",
+          "en": "Backend in Go 1.22 (chi, pgx, go-redis, minio-go), frontend React 18 + Vite + TS."
+        },
+        {
+          "uk": "PostgreSQL 16, Redis 7, локальне сховище (Phase 1) → S3 (Phase 2).",
+          "en": "PostgreSQL 16, Redis 7, local storage (Phase 1) → S3 (Phase 2)."
+        },
+        {
+          "uk": "uk/en інтерфейс, дозволи viewer/editor зі спадкуванням, аудит активності.",
+          "en": "uk/en UI, viewer/editor permissions with inheritance, activity audit."
+        }
+      ],
+      "stack": [
+        "Go",
+        "React",
+        "PostgreSQL",
+        "Redis",
+        "Docker"
+      ]
+    },
+    {
+      "id": "omegadev",
+      "name": "OmegaDev",
+      "category": {
+        "uk": "Лендінг / портфоліо",
+        "en": "Landing / portfolio"
+      },
+      "year": "2026",
+      "status": {
+        "uk": "Працює",
+        "en": "Live"
+      },
+      "summary": {
+        "uk": "Особистий лендінг - простий, швидкий, без зайвого. Світла редакційна верстка: великі serif-заголовки, реальні скріншоти проєктів, один акцентний колір.",
+        "en": "Personal landing - simple, fast, no tricks. Light editorial layout: large serif headings, real project screenshots, one accent colour."
+      },
+      "highlights": [
+        {
+          "uk": "Один HTML, один CSS, один JS-бандл, два JPEG. Без шрифтів, аналітики, сторонніх скриптів.",
+          "en": "One HTML file, one CSS file, one JS bundle, two JPEGs. No fonts, no analytics, no third-party scripts."
+        },
+        {
+          "uk": "Контент у src/content.ts - двомовний (UA / EN).",
+          "en": "Content in src/content.ts - bilingual (UA / EN)."
+        },
+        {
+          "uk": "nginx (unprivileged) у Docker, Caddy на edge (TLS, HSTS, CSP). Live: dev.0mega.pp.ua.",
+          "en": "nginx (unprivileged) in Docker, Caddy at the edge (TLS, HSTS, CSP). Live: dev.0mega.pp.ua."
+        }
+      ],
+      "stack": [
+        "React",
+        "TypeScript",
+        "Vite",
+        "CSS",
+        "nginx",
+        "Docker"
       ]
     }
   ],
@@ -366,8 +482,8 @@
       },
       "price": 30,
       "term": {
-        "uk": "1—2 дні",
-        "en": "1—2 days"
+        "uk": "1-2 дні",
+        "en": "1-2 days"
       }
     },
     {
@@ -377,13 +493,13 @@
         "en": "Business card / portfolio"
       },
       "description": {
-        "uk": "4—6 екранів, кілька розділів, контакти, форма зв'язку, деплой на ваш домен.",
-        "en": "4—6 screens, several sections, contacts, a contact form, deployment to your domain."
+        "uk": "4-6 екранів, кілька розділів, контакти, форма зв'язку, деплой на ваш домен.",
+        "en": "4-6 screens, several sections, contacts, a contact form, deployment to your domain."
       },
       "price": 50,
       "term": {
-        "uk": "2—3 дні",
-        "en": "2—3 days"
+        "uk": "2-3 дні",
+        "en": "2-3 days"
       }
     },
     {
@@ -398,8 +514,8 @@
       },
       "price": 60,
       "term": {
-        "uk": "2—4 дні",
-        "en": "2—4 days"
+        "uk": "2-4 дні",
+        "en": "2-4 days"
       }
     },
     {
@@ -414,8 +530,8 @@
       },
       "price": 90,
       "term": {
-        "uk": "4—7 днів",
-        "en": "4—7 days"
+        "uk": "4-7 днів",
+        "en": "4-7 days"
       }
     },
     {
@@ -430,8 +546,8 @@
       },
       "price": 150,
       "term": {
-        "uk": "7—14 днів",
-        "en": "7—14 days"
+        "uk": "7-14 днів",
+        "en": "7-14 days"
       }
     },
     {
@@ -446,8 +562,8 @@
       },
       "price": 40,
       "term": {
-        "uk": "1—2 дні",
-        "en": "1—2 days"
+        "uk": "1-2 дні",
+        "en": "1-2 days"
       }
     },
     {
@@ -486,11 +602,11 @@
   ],
   "engagement": [
     {
-      "uk": "Фіксована ціна за проєкт; точний розрахунок — після обговорення ТЗ.",
+      "uk": "Фіксована ціна за проєкт; точний розрахунок - після обговорення ТЗ.",
       "en": "Fixed price per project; the final quote follows a scope discussion."
     },
     {
-      "uk": "Передоплата 50%, решта — після здачі та перевірки.",
+      "uk": "Передоплата 50%, решта - після здачі та перевірки.",
       "en": "50% upfront, the balance on delivery and review."
     },
     {
@@ -505,11 +621,11 @@
   "about": {
     "paragraphs": [
       {
-        "uk": "Я — Software Engineer із фокусом на Full-Stack та інфраструктуру. Мені цікаво не просто зробити сторінку, а довести систему до стану, коли нею можна користуватися щодня: передбачувані деплої, зрозумілі логи, зрозуміла структура даних.",
-        "en": "I am a Software Engineer focused on full-stack work and infrastructure. I care about more than shipping a page — I care about getting a system to the state where people can rely on it daily: predictable deploys, readable logs, sensible data structures."
+        "uk": "Я - Software Engineer із фокусом на Full-Stack та інфраструктуру. Мені цікаво не просто зробити сторінку, а довести систему до стану, коли нею можна користуватися щодня: передбачувані деплої, зрозумілі логи, зрозуміла структура даних.",
+        "en": "I am a Software Engineer focused on full-stack work and infrastructure. I care about more than shipping a page - I care about getting a system to the state where people can rely on it daily: predictable deploys, readable logs, sensible data structures."
       },
       {
-        "uk": "Поєдную розробку з роботою на серверах: Linux, Docker, Nginx/Caddy, домени й TLS. Частина проєктів — власні, частина — замовлення. Ігрові сервери — окремий напрямок, де інженерія стикається з реальним навантаженням і реальними людьми.",
+        "uk": "Поєдную розробку з роботою на серверах: Linux, Docker, Nginx/Caddy, домени й TLS. Частина проєктів - власні, частина - замовлення. Ігрові сервери - окремий напрямок, де інженерія стикається з реальним навантаженням і реальними людьми.",
         "en": "I combine development with hands-on server work: Linux, Docker, Nginx/Caddy, domains and TLS. Some projects are mine, some are client work. Game servers are a separate direction where engineering meets real load and real people."
       }
     ],
@@ -634,20 +750,20 @@
     ],
     "adjacent": [
       {
-        "uk": "Frontend Development — інтерфейси, адаптивність, анімації, UX.",
-        "en": "Frontend Development — interfaces, responsiveness, animation, UX."
+        "uk": "Frontend Development - інтерфейси, адаптивність, анімації, UX.",
+        "en": "Frontend Development - interfaces, responsiveness, animation, UX."
       },
       {
-        "uk": "Database Engineering — структура даних, запити, індекси, бекапи.",
-        "en": "Database Engineering — data structures, queries, indexes, backups."
+        "uk": "Database Engineering - структура даних, запити, індекси, бекапи.",
+        "en": "Database Engineering - data structures, queries, indexes, backups."
       },
       {
-        "uk": "Self-Hosting & Server Administration — власні сервіси, доступи, домени, TLS.",
-        "en": "Self-Hosting & Server Administration — own services, access, domains, TLS."
+        "uk": "Self-Hosting & Server Administration - власні сервіси, доступи, домени, TLS.",
+        "en": "Self-Hosting & Server Administration - own services, access, domains, TLS."
       },
       {
-        "uk": "AI-Assisted Development — локальні моделі та інтеграція ШІ у власні інструменти.",
-        "en": "AI-Assisted Development — local models and AI integration into my own tools."
+        "uk": "AI-Assisted Development - локальні моделі та інтеграція ШІ у власні інструменти.",
+        "en": "AI-Assisted Development - local models and AI integration into my own tools."
       }
     ],
     "experience": [
@@ -673,8 +789,8 @@
       },
       {
         "title": {
-          "uk": "OmegaSMP",
-          "en": "OmegaSMP"
+          "uk": "OmegaMC",
+          "en": "OmegaMC"
         },
         "text": {
           "uk": "Публічна Minecraft-мережа: проксі, бекенди, плагіни, експлуатація.",
