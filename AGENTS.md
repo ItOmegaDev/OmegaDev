@@ -4,7 +4,8 @@ Inherits all global rules from `~/.config/opencode/AGENTS.md`.
 
 - **Live:** https://dev.0mega.pp.ua (new cinematic build, `landing-dev`)
 - **Legacy:** https://0mega.pp.ua (previous terminal build, `omegadev` - leave it working)
-- **Repo:** `ItOmegaDev/omega-landing-terminal` - note: repo name is not the directory name.
+- **Repo:** `ItOmegaDev/OmegaDev` (renamed from `omega-landing-terminal` on 2026-12-02; GitHub keeps redirects
+  from the old name). Directory is still `Landing`, so repo name and directory name differ - do not guess.
 - **Structure:** `api/` (Node/Express), `web/` (React + Three.js), `docker-compose.yml`, `Dockerfile`, `deploy/`.
 - `SECURITY-NOTES.local.md` is machine-local - do not commit it, do not quote it in chat.
 
