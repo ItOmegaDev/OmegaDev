@@ -4,8 +4,8 @@
 
 # Omega
 
-**Full-stack and infrastructure engineer from Ukraine.**
-This is my portfolio - a single page built as a small cinematic WebGL scene, not a template.
+**Software engineer and infrastructure builder from Ukraine.**
+Backend systems in Go and Node.js, interfaces in React, and the servers that keep them running.
 
 [Live site](https://dev.0mega.pp.ua) · [Telegram](https://t.me/ItOmega) · [GitHub](https://github.com/ItOmegaDev)
 
@@ -17,22 +17,27 @@ This is my portfolio - a single page built as a small cinematic WebGL scene, not
 
 ## What it is
 
-One JSON document drives the whole site. Change `api/data/profile.json`, bump its `version`,
-restart - and the page, the gallery and the API update together. There is no CMS and no admin
-panel to keep alive.
+A single-page portfolio built around one idea: show the systems, not a list of logos.
 
 | Section | What lives there |
 | --- | --- |
-| Hero | identity, age, role, typewriter subtitle, primary action |
-| About | engineering directions and a few honest numbers |
-| Projects | 9 selected projects in a scroll-pinned horizontal gallery |
-| Services | engagement formats and terms |
-| Stack | grouped tooling, counted from the same JSON |
-| Contact | direct links and the community channel |
+| Hero | positioning, availability, one WebGL composition |
+| Selected projects | four editorial blocks led by OmegaProxy |
+| Infrastructure | interactive logical diagram: Internet -> EdgeProxy -> Services -> Data -> Monitoring |
+| Stack | five groups with a description of the actual experience behind each |
+| Activity | public repositories with their last push |
+| Experience | what actually runs under my control |
+| About | engineering approach and working principles |
+| Contact | direct links and the closing call to action |
 
-The interface ships in two languages (UK / EN) and two themes (dark / light). Both choices
-persist in `localStorage`, and both switches animate: the theme wipes in as a circle from the
-toggle button, the language blooms from the same control, using the View Transitions API.
+The infrastructure diagram is illustrative architecture, not a live topology. It publishes no
+private addresses, and the only runtime numbers on the page come from `/api/health` - nothing is
+invented to fill a panel.
+
+Both languages (UK / EN) are rendered into the HTML and resolved by CSS through `html[data-lang]`,
+so the page is complete for crawlers and there is no language flash. Theme and language persist in
+`localStorage`; the theme wipes in as a circle from the toggle via the View Transitions API, with a
+colour-fade fallback and an instant swap under `prefers-reduced-motion`.
 
 ## Screens
 
@@ -47,7 +52,9 @@ toggle button, the language blooms from the same control, using the View Transit
   </tr>
 </table>
 
-![Pinned project gallery](docs/screenshots/projects-dark.png)
+![Selected projects](docs/screenshots/projects-dark.png)
+
+![Interactive infrastructure diagram](docs/screenshots/infrastructure-dark.png)
 
 ---
 
@@ -56,17 +63,19 @@ toggle button, the language blooms from the same control, using the View Transit
 | Layer | Technology |
 | --- | --- |
 | Frontend | React 19, TypeScript, Vite 6 |
-| 3D | `three` - one raw WebGL renderer, lazy-loaded chunk |
+| Rendering | Build-time prerender (`react-dom/server` + esbuild) injected into `index.html` |
+| 3D | `three` - one raw WebGL renderer in a lazy-loaded chunk |
 | Styling | Hand-written CSS with custom properties (dark + light tokens) |
-| Motion | `motion` for reveals, CSS keyframes for ambience, View Transitions for theme/language |
+| Motion | CSS transitions and keyframes, View Transitions for theme and language |
 | Fonts | Geist Sans + Geist Mono via `@fontsource`, self-hosted |
 | Backend | Node.js 22, Express 4, Mongoose 8 |
 | Database | MongoDB 7 (container, no published ports) |
 | Proxy | Caddy 2 - Let's Encrypt TLS, HSTS, CSP |
 | Deploy | Docker Compose on Ubuntu 24.04 |
 
-Page weight: **~127 KB** gzipped app JS, **~125 KB** gzipped lazy 3D chunk, **~7.5 KB** gzipped CSS.
-Fonts are bundled, there is no CDN, and the page makes no third-party requests at runtime.
+Page weight: **~36 KB** prerendered HTML (**8.5 KB** gzipped), **~81 KB** gzipped app JS,
+**~123 KB** gzipped lazy 3D chunk, **~6 KB** gzipped CSS. There is no CDN and the page makes no
+third-party requests at runtime.
 
 `web/vite.config.ts` sets `assetsInlineLimit: 0` on purpose: the edge CSP allows `font-src 'self'`
 only, so font subsets must stay as files rather than `data:` URIs.
@@ -76,37 +85,43 @@ only, so font subsets must stay as files rather than `data:` URIs.
 ## Architecture
 
 ```
-web/                     React SPA (the landing)
-  src/App.tsx            nav, hero, about, pinned projects, services, stack, contact
-  src/Scene.tsx          one fixed Three.js canvas - core, rings, particles, shards
+web/
+  src/App.tsx            nav, hero, sections, theme/language controls
+  src/content.ts         all copy and project/infra data, typed
+  src/components/T.tsx   renders both languages, CSS picks one
+  src/Scene.tsx          one Three.js canvas - rings, core, satellite, particles
+  src/entry-server.tsx   renderToString entry for the prerender step
+  scripts/prerender.mjs  bundles the SSR entry with esbuild and injects the markup
   src/styles.css         design tokens, layout, responsive rules, reduced motion
-  src/fallback.ts        imports api/data/profile.json into the bundle
-  src/main.tsx           font imports + render
+  public/theme-init.js   restores theme/lang before first paint (external, CSP-safe)
   public/                avatar, brand icon set, manifest
 api/
-  src/server.js          Express - /api/profile, /api/health, serves the SPA
+  src/server.js          Express - /api/profile, /api/health, serves the built site
   src/db.js              Mongoose models, connection, versioned seeding
-  data/profile.json      single source of truth for content
-Dockerfile               multi-stage: build React, then a Node runtime
+  data/profile.json      content source for the API copy
+Dockerfile               multi-stage: build the site, then a Node runtime
 docker-compose.yml       app + mongo, joined to the edge proxy network
 deploy/Caddyfile.snippet site block for the proxy
 ```
 
 How the pieces behave:
 
-- **Content is bundled at build time.** The first paint is always complete - no empty states,
-  no flash of missing text. `/api/profile` refreshes the runtime copy, and MongoDB stays the
-  source of truth.
-- **The database is optional.** If Mongo is down the site keeps serving the bundled copy and
+- **Static first.** `npm run build` runs `tsc`, `vite build`, then `scripts/prerender.mjs`. The
+  script bundles `entry-server.tsx`, renders the app to a string and replaces `<div id="root"></div>`
+  in `dist/index.html`. React hydrates that markup on the client. No inline scripts, so the edge CSP
+  stays `script-src 'self'`.
+- **Both languages in the DOM.** `T` renders a `uk` and an `en` span; `html[data-lang]` decides which
+  one is visible. The prerendered page therefore contains the full text in both languages.
+- **No flash of the wrong theme.** `public/theme-init.js` is loaded in `<head>` before paint and
+  restores `omega.theme` / `omega.lang`. It is an external file because inline scripts are blocked.
+- **Content lives in two places on purpose.** `src/content.ts` shapes the marketing copy and imports
+  `api/data/profile.json` for the About paragraphs and experience list. The API keeps serving the
+  JSON copy; the database stays the runtime source of truth through `/api/profile`.
+- **The database is optional.** If Mongo is down the API still serves the bundled file and the site
   never throws a 500 at the visitor.
-- **Versioned seeding.** `profile.json` carries a `version`; when it differs from the stored
-  document, Mongo is updated on boot.
-- **The scene is built once.** Theme changes retarget the palette with an eased lerp, so
-  switching dark/light never rebuilds geometry or re-randomises particles. It renders a single
-  static frame under `prefers-reduced-motion`, pauses while the tab is hidden, and caps device
-  pixel ratio at 1.6.
-- **Icons are the brand mark.** `favicon.svg` plus PNG sizes, `apple-touch-icon.png` and
-  `manifest.webmanifest`; regenerate the PNGs from the SVG if the mark changes.
+- **The scene is built once.** A theme switch retargets the palette with an eased lerp, so geometry
+  and particles are never rebuilt. It renders a single static frame under `prefers-reduced-motion`,
+  pauses while the tab is hidden, and caps device pixel ratio at 1.6.
 
 ---
 
@@ -123,20 +138,22 @@ cd web && npm install && npm run dev   # http://127.0.0.1:5173
 Type check and production build:
 
 ```bash
-cd web && npm run build      # tsc --noEmit + vite build
+cd web && npm run build      # tsc --noEmit + vite build + prerender
+cd web && npx vite preview   # serves dist/ with the prerendered HTML
 ```
 
 Editing content:
 
 ```bash
-$EDITOR api/data/profile.json   # bump "version" so the database reseeds
+$EDITOR web/src/content.ts      # page copy, projects, infra nodes, stack
+$EDITOR api/data/profile.json   # API copy; bump "version" so the database reseeds
 ```
 
 ---
 
 ## Deployment
 
-The new design runs as the `landing-dev` Compose project on port 3000, behind Caddy at
+This build runs as the `landing-dev` Compose project on port 3000, behind Caddy at
 `dev.0mega.pp.ua`. The previous terminal build stays at `0mega.pp.ua` and is left untouched.
 
 ```bash
@@ -174,7 +191,10 @@ ssh -p 5555 omega@k.ipit.ooo 'docker exec landing-dev-db mongodump --db landing 
   and `no-new-privileges`.
 - MongoDB publishes no ports and lives only on the internal network.
 - Only the reverse proxy is exposed (80/443); TLS, HSTS and the CSP are terminated at the edge.
-- CSP without `unsafe-eval`, with `frame-ancestors 'none'`, `form-action 'none'` and nosniff.
+- CSP without `unsafe-eval` or `unsafe-inline` for scripts, with `frame-ancestors 'none'`,
+  `form-action 'none'` and nosniff. The prerender adds no inline script.
+- The infrastructure diagram is illustrative: no private IPs, no admin URLs, no internal logs, and
+  only `/api/health` returns live state.
 - No secrets in the repository; the only configuration is `MONGO_URL` from the environment.
 - `/api/*` is rate limited to 90 requests per minute per IP.
 
@@ -182,13 +202,13 @@ ssh -p 5555 omega@k.ipit.ooo 'docker exec landing-dev-db mongodump --db landing 
 
 ## Roadmap
 
-- [x] Cinematic Three.js scene with scroll-driven camera
-- [x] Pinned horizontal project gallery
-- [x] Dark / light theme toggle and UK / EN, with animated transitions
-- [x] Geist typography, self-hosted fonts
-- [x] Reduced-motion fallbacks for scene, gallery and reveals
-- [ ] Screenshots or previews inside the strongest project cards
+- [x] Editorial redesign: hero, selected projects, interactive infrastructure
+- [x] Build-time prerender for SEO without weakening the CSP
+- [x] Dark / light theme and UK / EN with animated transitions
+- [x] Reduced-motion fallbacks for the scene and all transitions
+- [ ] Dedicated case study pages (`/work/omegaproxy`, `/work/discordauth`)
 - [ ] `og:image` generated at build time instead of reusing the avatar
+- [ ] Real observability data behind the Monitoring node, only if a safe public endpoint exists
 
 ## License
 
