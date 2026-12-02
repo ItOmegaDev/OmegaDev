@@ -75,9 +75,16 @@ Notes:
 - **Versioned seeding:** `profile.json` carries a `version`. When it differs from the stored
   document, MongoDB is updated on boot. Bump the version after editing content.
 - Theme (dark/light) and language (uk/en) are persisted in `localStorage` (`omega.theme`, `omega.lang`).
+- Theme and language switches run through the View Transitions API: theme wipes in as a circle from
+  the toggle, language blooms from the same control. Without the API (or under reduced motion) the
+  swap is instant and the theme falls back to a CSS colour fade.
 - The 3D scene is a separate ~490 KB chunk loaded after first paint. It renders a single static
   frame when `prefers-reduced-motion: reduce` is set, pauses while the tab is hidden, and caps
-  device pixel ratio at 1.6.
+  device pixel ratio at 1.6. Palette changes retarget the existing scene, so switching theme never
+  rebuilds geometry or re-randomises the particles.
+- Icons are hand-made from the brand mark: `public/favicon.svg` (SVG), `favicon-32.png`,
+  `apple-touch-icon.png`, `icon-192/512.png` and `manifest.webmanifest`. Regenerate the PNGs from the
+  SVG if the mark changes.
 
 ---
 

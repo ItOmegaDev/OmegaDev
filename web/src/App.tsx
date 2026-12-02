@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { MouseEvent as ReactMouseEvent, ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { FALLBACK_PROFILE } from './fallback';
 import type { Lang, Localized, Profile } from './types';
@@ -11,6 +12,82 @@ const THEME_KEY = 'omega.theme';
 const EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 
 type Theme = 'dark' | 'light';
+
+type TransitionDocument = Document & {
+  startViewTransition?: (update: () => void) => { finished: Promise<void> };
+};
+
+/**
+ * Runs a DOM swap through the View Transitions API when it is available, so
+ * theme and language changes cross-fade instead of snapping. Falls back to a
+ * plain swap plus a CSS colour fade, and respects reduced motion.
+ */
+function runViewTransition(
+  kind: 'theme' | 'lang',
+  update: () => void,
+  origin?: { x: number; y: number },
+) {
+  const root = document.documentElement;
+  const doc = document as TransitionDocument;
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (reduced || typeof doc.startViewTransition !== 'function') {
+    if (!reduced) {
+      const fallbackClass = kind === 'theme' ? 'theme-fading' : 'lang-fading';
+      root.classList.add(fallbackClass);
+      window.setTimeout(() => root.classList.remove(fallbackClass), 640);
+    }
+    update();
+    return;
+  }
+
+  // A transition is already running: swap immediately, never queue.
+  if (root.dataset.transition) {
+    update();
+    return;
+  }
+
+  root.dataset.transition = kind;
+  if (origin) {
+    const radius = Math.hypot(
+      Math.max(origin.x, window.innerWidth - origin.x),
+      Math.max(origin.y, window.innerHeight - origin.y),
+    );
+    root.style.setProperty('--vt-x', `${origin.x}px`);
+    root.style.setProperty('--vt-y', `${origin.y}px`);
+    root.style.setProperty('--vt-radius', `${radius}px`);
+  }
+
+  const transition = doc.startViewTransition(() => {
+    // Commit synchronously so the new snapshot is guaranteed to be the new UI.
+    flushSync(update);
+  });
+
+  const cleanup = () => {
+    delete root.dataset.transition;
+  };
+
+  // `finished` can stay pending if the transition is skipped (rapid clicks),
+  // so a timer guarantees the flag never sticks.
+  transition.ready.catch(() => undefined);
+  transition.finished.finally(cleanup);
+  window.setTimeout(cleanup, 1400);
+}
+
+function Mark({ className = 'brand-mark' }: { className?: string }) {
+  return (
+    <svg className={className} viewBox="0 0 64 64" aria-hidden="true" focusable="false">
+      <path
+        d="M32 12.5 48.5 22.1v19.8L32 51.5 15.5 41.9V22.1Z"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="3.6"
+        strokeLinejoin="round"
+      />
+      <circle cx="32" cy="32" r="5.4" fill="var(--accent-2)" />
+    </svg>
+  );
+}
 
 function readLang(): Lang {
   try {
@@ -483,8 +560,22 @@ export default function App() {
   const github = profile.contacts.find((contact) => contact.id === 'github');
   const channel = profile.contacts.find((contact) => contact.id === 'channel');
 
-  const toggleTheme = () => setTheme((previous) => (previous === 'dark' ? 'light' : 'dark'));
-  const toggleLang = () => setLang((previous) => (previous === 'uk' ? 'en' : 'uk'));
+  const toggleTheme = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    runViewTransition(
+      'theme',
+      () => setTheme((previous) => (previous === 'dark' ? 'light' : 'dark')),
+      { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 },
+    );
+  };
+  const toggleLang = (event: ReactMouseEvent<HTMLButtonElement>) => {
+    const rect = event.currentTarget.getBoundingClientRect();
+    runViewTransition(
+      'lang',
+      () => setLang((previous) => (previous === 'uk' ? 'en' : 'uk')),
+      { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 },
+    );
+  };
 
   return (
     <div className="app">
@@ -507,7 +598,7 @@ export default function App() {
         <div className="nav-inner">
           <a href="#top" className="nav-brand" aria-label={profile.brand}>
             <span className="nav-mark" aria-hidden="true">
-              Ω
+              <Mark />
             </span>
             <span className="nav-word">{profile.brand.toLowerCase()}</span>
           </a>
@@ -881,7 +972,7 @@ export default function App() {
         <div className="container footer-inner">
           <div className="footer-brand">
             <span className="nav-mark" aria-hidden="true">
-              Ω
+              <Mark />
             </span>
             <div>
               <p>{profile.brand}</p>

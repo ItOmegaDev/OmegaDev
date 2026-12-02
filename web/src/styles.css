@@ -296,6 +296,12 @@ img {
   line-height: 1;
 }
 
+.brand-mark {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
 .nav-word {
   font-size: 15px;
 }
@@ -1794,6 +1800,51 @@ section[id] {
   }
 }
 
+/* ---------- theme + language transitions ---------- */
+
+/*
+ * View Transitions: theme wipes in as a circle from the toggle button,
+ * language cross-fades with a soft blur and a small vertical drift.
+ * The fallback (no View Transitions support) is a colour cross-fade.
+ */
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+[data-transition='theme']::view-transition-old(root) {
+  animation: none;
+}
+
+[data-transition='theme']::view-transition-new(root) {
+  animation: vt-theme-reveal 760ms var(--ease-out) both;
+  clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 0%));
+}
+
+/* Language keeps the same "bloom from the control" language, just quicker. */
+[data-transition='lang']::view-transition-new(root) {
+  animation: vt-theme-reveal 560ms var(--ease-out) both;
+  clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 0%));
+}
+
+html.theme-fading *,
+html.theme-fading *::before,
+html.theme-fading *::after {
+  transition:
+    background-color 520ms var(--ease-out),
+    border-color 520ms var(--ease-out),
+    color 520ms var(--ease-out),
+    fill 520ms var(--ease-out),
+    stroke 520ms var(--ease-out),
+    box-shadow 520ms var(--ease-out) !important;
+}
+
+html.lang-fading .app {
+  animation: lang-settle 460ms var(--ease-out);
+}
+
 /* ---------- motion preferences ---------- */
 
 @media (prefers-reduced-motion: reduce) {
@@ -1830,6 +1881,22 @@ section[id] {
   }
   to {
     transform: translate3d(4vw, 5vh, 0) scale(1.12);
+  }
+}
+
+@keyframes vt-theme-reveal {
+  from {
+    clip-path: circle(0 at var(--vt-x, 50%) var(--vt-y, 0%));
+  }
+  to {
+    clip-path: circle(var(--vt-radius, 120vmax) at var(--vt-x, 50%) var(--vt-y, 0%));
+  }
+}
+
+@keyframes lang-settle {
+  from {
+    opacity: 0.55;
+    filter: blur(4px);
   }
 }
 

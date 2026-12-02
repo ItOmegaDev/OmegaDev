@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import * as THREE from 'three';
 
 export type SceneTheme = 'dark' | 'light';
@@ -8,6 +8,51 @@ interface SceneProps {
   reducedMotion: boolean;
 }
 
+type Palette = {
+  line: string;
+  accent: string;
+  accentTwo: string;
+  particle: string;
+  outerOpacity: number;
+  innerOpacity: number;
+  particleOpacity: number;
+  ringOpacity: number;
+  shardOpacity: number;
+  glowBase: number;
+  glowAmp: number;
+};
+
+const PALETTES: Record<SceneTheme, Palette> = {
+  dark: {
+    line: '#c4b5fd',
+    accent: '#8b5cf6',
+    accentTwo: '#22d3ee',
+    particle: '#a78bfa',
+    outerOpacity: 0.24,
+    innerOpacity: 0.34,
+    particleOpacity: 0.66,
+    ringOpacity: 0.2,
+    shardOpacity: 0.48,
+    glowBase: 0.48,
+    glowAmp: 0.12,
+  },
+  light: {
+    line: '#4c1d95',
+    accent: '#6d28d9',
+    accentTwo: '#0e7490',
+    particle: '#5b21b6',
+    outerOpacity: 0.16,
+    innerOpacity: 0.22,
+    particleOpacity: 0.4,
+    ringOpacity: 0.13,
+    shardOpacity: 0.28,
+    glowBase: 0.24,
+    glowAmp: 0.06,
+  },
+};
+
+const lerp = (from: number, to: number, amount: number) => from + (to - from) * amount;
+
 /**
  * A single fixed WebGL canvas behind the whole page.
  *
@@ -15,18 +60,20 @@ interface SceneProps {
  * eight drifting shards. Everything is line/point geometry, so the scene stays
  * cheap while the page scrolls. The camera drifts forward with scroll progress
  * and the whole rig leans toward the pointer with a lazy spring.
+ *
+ * The scene is built once. Theme changes only retarget the palette, and every
+ * tick eases toward it - so switching dark/light never rebuilds geometry or
+ * re-randomises the particles.
  */
 export default function Scene({ theme, reducedMotion }: SceneProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const applyPaletteRef = useRef<((next: SceneTheme) => void) | null>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const isDark = theme === 'dark';
-    const accent = new THREE.Color(isDark ? '#8b5cf6' : '#6d28d9');
-    const accentTwo = new THREE.Color(isDark ? '#22d3ee' : '#0e7490');
-    const lineColor = isDark ? '#c4b5fd' : '#4c1d95';
+    let palette = PALETTES[theme];
 
     const renderer = new THREE.WebGLRenderer({
       canvas,
@@ -55,9 +102,9 @@ export default function Scene({ theme, reducedMotion }: SceneProps) {
     const outerWire = track(new THREE.WireframeGeometry(outerGeo));
     const outerMaterial = track(
       new THREE.LineBasicMaterial({
-        color: lineColor,
+        color: palette.line,
         transparent: true,
-        opacity: isDark ? 0.24 : 0.16,
+        opacity: palette.outerOpacity,
       }),
     );
     const outer = new THREE.LineSegments(outerWire, outerMaterial);
@@ -68,9 +115,9 @@ export default function Scene({ theme, reducedMotion }: SceneProps) {
     const innerWire = track(new THREE.WireframeGeometry(innerGeo));
     const innerMaterial = track(
       new THREE.LineBasicMaterial({
-        color: accentTwo,
+        color: palette.accentTwo,
         transparent: true,
-        opacity: isDark ? 0.34 : 0.22,
+        opacity: palette.innerOpacity,
       }),
     );
     const inner = new THREE.LineSegments(innerWire, innerMaterial);
@@ -79,7 +126,7 @@ export default function Scene({ theme, reducedMotion }: SceneProps) {
     // Core and its bloom.
     const coreMaterial = track(
       new THREE.MeshBasicMaterial({
-        color: accent,
+        color: palette.accent,
         transparent: true,
         opacity: 0.92,
       }),
@@ -109,9 +156,9 @@ export default function Scene({ theme, reducedMotion }: SceneProps) {
     const glowMaterial = track(
       new THREE.SpriteMaterial({
         map: glowTexture,
-        color: accent,
+        color: palette.accent,
         transparent: true,
-        opacity: isDark ? 0.62 : 0.32,
+        opacity: palette.glowBase,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
       }),
@@ -123,14 +170,16 @@ export default function Scene({ theme, reducedMotion }: SceneProps) {
     // Orbit rings. Thin tori read as pen strokes rather than objects.
     const rings: THREE.Mesh[] = [];
     const ringMaterials: THREE.MeshBasicMaterial[] = [];
+    const ringTargets: string[] = [];
     const ringRadii = [2.55, 3.05, 3.62];
     ringRadii.forEach((radius, index) => {
+      const color = index === 1 ? palette.accentTwo : palette.line;
       const geometry = track(new THREE.TorusGeometry(radius, 0.0055, 5, 180));
       const material = track(
         new THREE.MeshBasicMaterial({
-          color: index === 1 ? accentTwo : lineColor,
+          color,
           transparent: true,
-          opacity: isDark ? 0.2 : 0.13,
+          opacity: palette.ringOpacity,
         }),
       );
       const ring = new THREE.Mesh(geometry, material);
@@ -139,6 +188,7 @@ export default function Scene({ theme, reducedMotion }: SceneProps) {
       rig.add(ring);
       rings.push(ring);
       ringMaterials.push(material);
+      ringTargets.push(index === 1 ? 'accentTwo' : 'line');
     });
 
     // Particle shell. Flattened on Y so it reads as a field, not a ball.
@@ -156,10 +206,10 @@ export default function Scene({ theme, reducedMotion }: SceneProps) {
     particleGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
     const particleMaterial = track(
       new THREE.PointsMaterial({
-        color: isDark ? '#a78bfa' : '#5b21b6',
+        color: palette.particle,
         size: 0.032,
         transparent: true,
-        opacity: isDark ? 0.66 : 0.4,
+        opacity: palette.particleOpacity,
         sizeAttenuation: true,
         depthWrite: false,
       }),
@@ -170,14 +220,16 @@ export default function Scene({ theme, reducedMotion }: SceneProps) {
     // Debris: small tetrahedra orbiting the core.
     const shards: THREE.LineSegments[] = [];
     const shardMaterials: THREE.LineBasicMaterial[] = [];
+    const shardTargets: string[] = [];
     for (let index = 0; index < 8; index += 1) {
       const size = 0.11 + Math.random() * 0.2;
+      const color = index % 2 === 0 ? palette.accentTwo : palette.line;
       const geometry = track(new THREE.WireframeGeometry(track(new THREE.TetrahedronGeometry(size, 0))));
       const material = track(
         new THREE.LineBasicMaterial({
-          color: index % 2 === 0 ? accentTwo : lineColor,
+          color,
           transparent: true,
-          opacity: isDark ? 0.48 : 0.28,
+          opacity: palette.shardOpacity,
         }),
       );
       const shard = new THREE.LineSegments(geometry, material);
@@ -187,11 +239,32 @@ export default function Scene({ theme, reducedMotion }: SceneProps) {
       rig.add(shard);
       shards.push(shard);
       shardMaterials.push(material);
+      shardTargets.push(index % 2 === 0 ? 'accentTwo' : 'line');
     }
+
+    // Eased palette state. The tick pulls these toward the active palette.
+    const targets = {
+      line: new THREE.Color(palette.line),
+      accent: new THREE.Color(palette.accent),
+      accentTwo: new THREE.Color(palette.accentTwo),
+      particle: new THREE.Color(palette.particle),
+    };
+    const eased = {
+      outer: palette.outerOpacity,
+      inner: palette.innerOpacity,
+      particle: palette.particleOpacity,
+      ring: palette.ringOpacity,
+      shard: palette.shardOpacity,
+      glowBase: palette.glowBase,
+      glowAmp: palette.glowAmp,
+    };
 
     let baseX = 1.2;
     let baseScale = 1;
     let scrollMax = 1;
+    let progress = 0;
+    let frame = 0;
+    let frameFade = 1;
 
     const resize = () => {
       const width = window.innerWidth;
@@ -215,7 +288,6 @@ export default function Scene({ theme, reducedMotion }: SceneProps) {
     let pointerTargetY = 0;
     let pointerX = 0;
     let pointerY = 0;
-    let progress = 0;
 
     const onPointer = (event: PointerEvent) => {
       pointerTargetX = (event.clientX / window.innerWidth) * 2 - 1;
@@ -231,17 +303,58 @@ export default function Scene({ theme, reducedMotion }: SceneProps) {
     window.addEventListener('resize', resize);
 
     const clock = new THREE.Clock();
-    let frame = 0;
 
     const renderStill = () => {
       rig.rotation.set(0.12, 0.35, 0);
-      rig.position.x = baseX;
-      rig.position.y = 0;
+      rig.position.set(baseX, -progress * 1.15, 0);
       rig.scale.setScalar(baseScale);
-      camera.position.set(0, 0, 9.4);
+      camera.position.set(0, 0, 9.4 - progress * 2.7);
       camera.lookAt(0, 0, 0);
       renderer.render(scene, camera);
     };
+
+    /**
+     * Retargets the palette. In motion mode the tick lerps toward these values,
+     * so a theme switch is a soft colour drift instead of a hard cut.
+     */
+    const applyPalette = (next: SceneTheme) => {
+      palette = PALETTES[next];
+      targets.line.set(palette.line);
+      targets.accent.set(palette.accent);
+      targets.accentTwo.set(palette.accentTwo);
+      targets.particle.set(palette.particle);
+
+      if (!reducedMotion) return;
+
+      // Static mode has no tick, so apply the new palette immediately.
+      outerMaterial.color.set(palette.line);
+      innerMaterial.color.set(palette.accentTwo);
+      coreMaterial.color.set(palette.accent);
+      glowMaterial.color.set(palette.accent);
+      particleMaterial.color.set(palette.particle);
+      ringMaterials.forEach((material, index) => material.color.set(palette[ringTargets[index] as 'line' | 'accentTwo']));
+      shardMaterials.forEach((material, index) => material.color.set(palette[shardTargets[index] as 'line' | 'accentTwo']));
+      eased.outer = palette.outerOpacity;
+      eased.inner = palette.innerOpacity;
+      eased.particle = palette.particleOpacity;
+      eased.ring = palette.ringOpacity;
+      eased.shard = palette.shardOpacity;
+      eased.glowBase = palette.glowBase;
+      eased.glowAmp = palette.glowAmp;
+      outerMaterial.opacity = palette.outerOpacity * frameFade;
+      innerMaterial.opacity = palette.innerOpacity * frameFade;
+      particleMaterial.opacity = palette.particleOpacity * frameFade;
+      ringMaterials.forEach((material) => {
+        material.opacity = palette.ringOpacity * frameFade;
+      });
+      shardMaterials.forEach((material) => {
+        material.opacity = palette.shardOpacity * frameFade;
+      });
+      glowMaterial.opacity = palette.glowBase * frameFade;
+      renderStill();
+    };
+
+    applyPaletteRef.current = applyPalette;
 
     const tick = () => {
       frame = requestAnimationFrame(tick);
@@ -256,15 +369,39 @@ export default function Scene({ theme, reducedMotion }: SceneProps) {
       // The scene is the hero's stage, not wallpaper for the whole page:
       // it recedes and drifts aside as the content takes over.
       const fade = 1 - progress * 0.68;
-      outerMaterial.opacity = (isDark ? 0.24 : 0.16) * fade;
-      innerMaterial.opacity = (isDark ? 0.34 : 0.22) * fade;
-      particleMaterial.opacity = (isDark ? 0.66 : 0.4) * fade;
+      frameFade = fade;
+
+      // Colour and weight drift toward the active palette (~0.35s to settle).
+      const ease = 0.075;
+      outerMaterial.color.lerp(targets.line, ease);
+      innerMaterial.color.lerp(targets.accentTwo, ease);
+      coreMaterial.color.lerp(targets.accent, ease);
+      glowMaterial.color.lerp(targets.accent, ease);
+      particleMaterial.color.lerp(targets.particle, ease);
+      ringMaterials.forEach((material, index) => {
+        material.color.lerp(targets[ringTargets[index] as 'line' | 'accentTwo'], ease);
+      });
+      shardMaterials.forEach((material, index) => {
+        material.color.lerp(targets[shardTargets[index] as 'line' | 'accentTwo'], ease);
+      });
+
+      eased.outer = lerp(eased.outer, palette.outerOpacity, ease);
+      eased.inner = lerp(eased.inner, palette.innerOpacity, ease);
+      eased.particle = lerp(eased.particle, palette.particleOpacity, ease);
+      eased.ring = lerp(eased.ring, palette.ringOpacity, ease);
+      eased.shard = lerp(eased.shard, palette.shardOpacity, ease);
+      eased.glowBase = lerp(eased.glowBase, palette.glowBase, ease);
+      eased.glowAmp = lerp(eased.glowAmp, palette.glowAmp, ease);
+
+      outerMaterial.opacity = eased.outer * fade;
+      innerMaterial.opacity = eased.inner * fade;
+      particleMaterial.opacity = eased.particle * fade;
       coreMaterial.opacity = 0.92 * (1 - progress * 0.35);
       ringMaterials.forEach((material) => {
-        material.opacity = (isDark ? 0.2 : 0.13) * fade;
+        material.opacity = eased.ring * fade;
       });
       shardMaterials.forEach((material) => {
-        material.opacity = (isDark ? 0.48 : 0.28) * fade;
+        material.opacity = eased.shard * fade;
       });
 
       rig.rotation.y = time * 0.055 + progress * 1.75 + pointerX * 0.32;
@@ -284,7 +421,7 @@ export default function Scene({ theme, reducedMotion }: SceneProps) {
       core.rotation.y = time * 0.55;
       core.rotation.x = time * 0.32;
 
-      glowMaterial.opacity = ((isDark ? 0.48 : 0.24) + Math.sin(time * 1.6) * (isDark ? 0.12 : 0.06)) * fade;
+      glowMaterial.opacity = (eased.glowBase + Math.sin(time * 1.6) * eased.glowAmp) * fade;
 
       rings.forEach((ring, index) => {
         const direction = index % 2 === 0 ? 1 : -1;
@@ -311,6 +448,7 @@ export default function Scene({ theme, reducedMotion }: SceneProps) {
     }
 
     return () => {
+      applyPaletteRef.current = null;
       cancelAnimationFrame(frame);
       window.removeEventListener('pointermove', onPointer);
       window.removeEventListener('scroll', onScroll);
@@ -319,7 +457,13 @@ export default function Scene({ theme, reducedMotion }: SceneProps) {
       disposables.forEach((item) => item.dispose());
       renderer.dispose();
     };
-  }, [theme, reducedMotion]);
+    // The canvas is built once; theme changes retarget the palette below.
+  }, [reducedMotion]);
+
+  // Runs during the commit, before the view-transition snapshot is taken.
+  useLayoutEffect(() => {
+    applyPaletteRef.current?.(theme);
+  }, [theme]);
 
   return <canvas ref={canvasRef} className="scene" aria-hidden="true" />;
 }
