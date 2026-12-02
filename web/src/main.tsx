@@ -5,7 +5,7 @@ import '@fontsource/geist-sans/700.css';
 import '@fontsource/geist-mono/400.css';
 import '@fontsource/geist-mono/500.css';
 import { StrictMode } from 'react';
-import { createRoot } from 'react-dom/client';
+import { createRoot, hydrateRoot } from 'react-dom/client';
 import App from './App';
 import './styles.css';
 
@@ -14,8 +14,16 @@ if (!container) {
   throw new Error('Root element not found');
 }
 
-createRoot(container).render(
+const tree = (
   <StrictMode>
     <App />
-  </StrictMode>,
+  </StrictMode>
 );
+
+// Production HTML is prerendered, so it hydrates. The dev server has an empty
+// root, so it mounts from scratch and React picks the right path per build.
+if (container.childElementCount > 0) {
+  hydrateRoot(container, tree);
+} else {
+  createRoot(container).render(tree);
+}
