@@ -14,7 +14,8 @@
   --surface-2: #17191e;
   --text: #f2f2f2;
   --muted: #9a9da7;
-  --faint: #5d616c;
+  /* Small mono labels sit on near-black; keep them above 4.5:1, not decoration. */
+  --faint: #7c8089;
   --accent: #8765ff;
   --accent-soft: rgba(135, 101, 255, 0.14);
   --ok: #63d29a;
@@ -44,7 +45,7 @@ html[data-theme='light'] {
   --surface-2: #f0eee8;
   --text: #101114;
   --muted: #55585f;
-  --faint: #8b8e96;
+  --faint: #666a72;
   --accent: #5a3ce0;
   --accent-soft: rgba(90, 60, 224, 0.1);
   --ok: #1f8a54;
@@ -63,6 +64,7 @@ html[data-theme='light'] {
 html {
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
+  scroll-padding-top: 76px;
 }
 
 html,
@@ -236,6 +238,14 @@ html[data-theme='light'] .stage-noise {
   transition: background-color 0.4s var(--ease), border-color 0.4s var(--ease);
 }
 
+/* Once the page moves, the nav earns a ground so tickers and scene traces do
+   not read through the links. */
+.nav--solid {
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
+  border-bottom-color: var(--line);
+  backdrop-filter: blur(14px) saturate(1.05);
+}
+
 .nav::before {
   content: '';
   position: absolute;
@@ -280,8 +290,13 @@ html[data-theme='light'] .stage-noise {
 }
 
 .nav-links a:hover,
-.nav-links a:focus-visible {
+.nav-links a:focus-visible,
+.nav-links a.is-active {
   color: var(--text);
+}
+
+.nav-links a.is-active .nav-num {
+  color: var(--accent);
 }
 
 .nav-num {
@@ -506,11 +521,61 @@ html[data-theme='light'] .stage-noise {
   letter-spacing: -0.045em;
   text-wrap: nowrap;
   padding-block: 4vh;
+  transform: translate3d(0, calc(-1 * var(--hero-lift, 0px)), 0);
 }
 
 .hero-line {
   display: block;
   will-change: transform;
+}
+
+/* The first frame is the poster: type rises once, then stays still. */
+@keyframes hero-rise {
+  from {
+    opacity: 0;
+    transform: translateY(0.32em);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes hero-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.hero-line {
+  animation: hero-rise 1.1s var(--ease-out) both;
+}
+
+.hero-line--1 {
+  animation-delay: 0.06s;
+}
+
+.hero-line--2 {
+  animation-delay: 0.16s;
+}
+
+.hero-line--3 {
+  animation-delay: 0.26s;
+}
+
+.hero-top {
+  animation: hero-fade 0.9s var(--ease) 0.1s both;
+}
+
+.hero-bottom {
+  animation: hero-fade 1s var(--ease) 0.55s both;
+}
+
+.hero-rail {
+  animation: hero-fade 1.2s var(--ease) 0.8s both;
 }
 
 .hero-line--1 {
@@ -1016,10 +1081,24 @@ html[data-theme='dark'] .hero-line--2 {
   height: 100%;
 }
 
+.system-wires--links {
+  overflow: visible;
+}
+
 .wire {
   fill: none;
   stroke: var(--line-strong);
   stroke-width: 1;
+  opacity: 0.7;
+  transition: stroke 0.35s var(--ease), opacity 0.35s var(--ease), stroke-width 0.35s var(--ease);
+}
+
+/* Selecting a layer lights its own paths, so the board explains the topology
+   instead of just decorating it. */
+.wire.is-hot {
+  stroke: var(--accent);
+  stroke-width: 1.2;
+  opacity: 1;
 }
 
 .wire-faint {
@@ -1032,22 +1111,19 @@ html[data-theme='dark'] .hero-line--2 {
   fill: none;
   stroke: var(--accent);
   stroke-width: 1.4;
-  stroke-dasharray: 2 190;
+  stroke-dasharray: 1.6 25;
   animation: wire-pulse 4.5s linear infinite;
-  opacity: 0.9;
+  opacity: 0.25;
+  transition: opacity 0.35s var(--ease);
 }
 
-.wire-pulse:nth-of-type(2) {
-  animation-delay: 1.2s;
-}
-
-.wire-pulse:nth-of-type(3) {
-  animation-delay: 2.4s;
+.wire-pulse.is-hot {
+  opacity: 1;
 }
 
 @keyframes wire-pulse {
   to {
-    stroke-dashoffset: -192;
+    stroke-dashoffset: -26.6;
   }
 }
 
@@ -1349,8 +1425,15 @@ html[data-theme='dark'] .hero-line--2 {
 }
 
 .ledger-index {
-  font-size: 0.58rem;
+  font-family: var(--font-mono);
+  font-size: clamp(0.85rem, 1.4vw, 1.15rem);
   color: var(--faint);
+  letter-spacing: -0.02em;
+  transition: color 0.3s var(--ease);
+}
+
+.ledger-row:hover .ledger-index {
+  color: var(--accent);
 }
 
 .ledger-name {
@@ -1383,6 +1466,11 @@ html[data-theme='dark'] .hero-line--2 {
   line-height: 1.45;
   color: var(--faint);
   text-align: right;
+  transition: color 0.3s var(--ease);
+}
+
+.ledger-row:hover .ledger-note {
+  color: var(--text);
 }
 
 /* ==========================================================================
@@ -1526,7 +1614,14 @@ html[data-theme='dark'] .hero-line--2 {
   gap: clamp(48px, 8vw, 110px);
   min-height: 88svh;
   border-top: var(--hair);
-  background: linear-gradient(to bottom, transparent, color-mix(in srgb, var(--bg-soft) 70%, transparent));
+  /* Solid floor under the link column so the returning object never eats the
+     handles; the monolith stays visible behind the display type above. */
+  background: linear-gradient(
+    to bottom,
+    transparent 0%,
+    color-mix(in srgb, var(--bg) 42%, transparent) 44%,
+    var(--bg) 78%
+  );
 }
 
 .contact-index {
@@ -2082,6 +2177,10 @@ html[data-transition='lang']::view-transition-new(root) {
 
   [data-reveal] {
     opacity: 1;
+    transform: none;
+  }
+
+  .hero-title {
     transform: none;
   }
 

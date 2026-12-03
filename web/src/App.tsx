@@ -245,13 +245,16 @@ function InfraSvg({
     data: { x: 24, y: 82 },
     monitoring: { x: 76, y: 82 },
   };
-  const links: Array<[string, string, string | undefined]> = [
-    ['internet', 'edge', 'M450 96v100'],
-    ['edge', 'services', 'M450 224v96'],
-    ['services', 'data', 'M450 322l-180 110'],
-    ['services', 'monitoring', 'M450 322l180 110'],
-    ['edge', 'monitoring', 'M470 220l150 170'],
+  // Percentage space, drawn in a non-uniform viewBox so the wires always end on
+  // the node boxes, whatever aspect the board takes on small screens.
+  const links: Array<[string, string, string]> = [
+    ['internet', 'edge', 'M50 18 L50 30'],
+    ['edge', 'services', 'M50 38 L50 52'],
+    ['services', 'data', 'M46 60 L27 78'],
+    ['services', 'monitoring', 'M54 60 L73 78'],
+    ['edge', 'monitoring', 'M52 38 C62 48 70 64 74 78'],
   ];
+  const isHot = (from: string, to: string) => active === from || active === to;
 
   return (
     <div className="system-canvas">
@@ -262,12 +265,31 @@ function InfraSvg({
           </pattern>
         </defs>
         <rect className="system-ground" width="900" height="620" fill="url(#iso-grid)" />
-        {links.map(([, , d]) =>
-          d ? <path key={d} className="wire" d={d} /> : null,
-        )}
-        {links.map(([, , d]) =>
-          d ? <path key={`pulse-${d}`} className="wire-pulse" d={d} /> : null,
-        )}
+      </svg>
+
+      <svg
+        className="system-wires system-wires--links"
+        viewBox="0 0 100 100"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        {links.map(([from, to, d]) => (
+          <path
+            key={d}
+            className={`wire${isHot(from, to) ? ' is-hot' : ''}`}
+            d={d}
+            vectorEffect="non-scaling-stroke"
+          />
+        ))}
+        {links.map(([from, to, d], index) => (
+          <path
+            key={`pulse-${d}`}
+            className={`wire-pulse${isHot(from, to) ? ' is-hot' : ''}`}
+            d={d}
+            vectorEffect="non-scaling-stroke"
+            style={{ animationDelay: `${index * 0.9}s` }}
+          />
+        ))}
       </svg>
 
       {nodes.map((node) => {
@@ -366,6 +388,8 @@ export default function App() {
   const [activeNode, setActiveNode] = useState('edge');
   const [clock, setClock] = useState('');
   const [progress, setProgress] = useState(0);
+  const [scrolled, setScrolled] = useState(false);
+  const [activeSection, setActiveSection] = useState('');
   const [health, setHealth] = useState<{
     status: 'checking' | 'ok' | 'down';
     db: 'up' | 'down' | 'unknown';
@@ -417,6 +441,11 @@ export default function App() {
       frame = window.requestAnimationFrame(() => {
         const max = document.documentElement.scrollHeight - window.innerHeight;
         setProgress(max > 0 ? Math.min(1, window.scrollY / max) : 0);
+        setScrolled(window.scrollY > 32);
+        // Hero type drifts a little slower than the page, so the object and the
+        // words separate as the first screen leaves.
+        const lift = Math.min(window.scrollY, window.innerHeight) * 0.16;
+        document.documentElement.style.setProperty('--hero-lift', `${lift.toFixed(1)}px`);
       });
     };
     onScroll();
@@ -428,8 +457,23 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const targets = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'));
-    if (!targets.length) return;
+    const sections = Array.from(document.querySelectorAll<HTMLElement>('main section[id]'));
+    if (!sections.length) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          setActiveSection(entry.target.id === 'top' ? '' : entry.target.id);
+        });
+      },
+      { rootMargin: '-42% 0px -56% 0px' },
+    );
+    sections.forEach((section) => observer.observe(section));
+    return () => observer.disconnect();
+  }, []);
+
+  useEffect(() => {
+    const targets = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'));    if (!targets.length) return;
     if (reduced) {
       targets.forEach((target) => target.classList.add('is-in'));
       return;
@@ -510,7 +554,7 @@ export default function App() {
 
       <div className="progress" style={{ transform: `scaleX(${progress})` }} aria-hidden="true" />
 
-      <header className="nav">
+      <header className={`nav${scrolled ? ' nav--solid' : ''}`}>
         <a className="nav-brand" href="#top" aria-label="Omega">
           <span className="nav-brand-word">{brand.toUpperCase()}</span>
           <span className="nav-brand-mark" aria-hidden="true" />
@@ -518,7 +562,12 @@ export default function App() {
 
         <nav className="nav-links" aria-label="Sections">
           {nav.map((item) => (
-            <a key={item.href} href={item.href}>
+            <a
+              key={item.href}
+              href={item.href}
+              className={activeSection === item.href.slice(1) ? 'is-active' : undefined}
+              aria-current={activeSection === item.href.slice(1) ? 'location' : undefined}
+            >
               <span className="nav-num">{item.index}</span>
               <T value={item.label} />
             </a>

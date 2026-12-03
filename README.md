@@ -56,6 +56,8 @@ colour-fade fallback and an instant swap under `prefers-reduced-motion`.
 
 ![Interactive infrastructure diagram](docs/screenshots/infrastructure-dark.png)
 
+![Contact section](docs/screenshots/contact-dark.png)
+
 ---
 
 ## Stack
@@ -73,8 +75,8 @@ colour-fade fallback and an instant swap under `prefers-reduced-motion`.
 | Proxy | Caddy 2 - Let's Encrypt TLS, HSTS, CSP |
 | Deploy | Docker Compose on Ubuntu 24.04 |
 
-Page weight: **~36 KB** prerendered HTML (**8.5 KB** gzipped), **~81 KB** gzipped app JS,
-**~123 KB** gzipped lazy 3D chunk, **~6 KB** gzipped CSS. There is no CDN and the page makes no
+Page weight: **~44 KB** prerendered HTML (**~9.6 KB** gzipped), **~82 KB** gzipped app JS,
+**~124 KB** gzipped lazy 3D chunk, **~7.6 KB** gzipped CSS. There is no CDN and the page makes no
 third-party requests at runtime.
 
 `web/vite.config.ts` sets `assetsInlineLimit: 0` on purpose: the edge CSP allows `font-src 'self'`
@@ -89,7 +91,7 @@ web/
   src/App.tsx            nav, hero, sections, theme/language controls
   src/content.ts         all copy and project/infra data, typed
   src/components/T.tsx   renders both languages, CSS picks one
-  src/Scene.tsx          one Three.js canvas - rings, core, satellite, particles
+  src/Scene.tsx          one Three.js canvas - the monolith, its fins and orbit
   src/entry-server.tsx   renderToString entry for the prerender step
   scripts/prerender.mjs  bundles the SSR entry with esbuild and injects the markup
   src/styles.css         design tokens, layout, responsive rules, reduced motion
@@ -120,8 +122,10 @@ How the pieces behave:
 - **The database is optional.** If Mongo is down the API still serves the bundled file and the site
   never throws a 500 at the visitor.
 - **The scene is built once.** A theme switch retargets the palette with an eased lerp, so geometry
-  and particles are never rebuilt. It renders a single static frame under `prefers-reduced-motion`,
-  pauses while the tab is hidden, and caps device pixel ratio at 1.6.
+  and particles are never rebuilt. The composition has two acts: it holds the hero (pointer tilt,
+  scroll dolly, the glass fins spreading), fades out while the dense editorial sections are read, and
+  returns smaller for the contact. It renders a single static frame under `prefers-reduced-motion`,
+  pauses while the tab is hidden, and caps device pixel ratio at 1.5.
 
 ---
 
