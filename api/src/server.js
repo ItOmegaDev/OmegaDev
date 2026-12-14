@@ -2,6 +2,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
 import rateLimit from 'express-rate-limit';
+import { existsSync } from 'node:fs';
 
 import {
   bumpCounter,
@@ -97,12 +98,12 @@ app.get('/work/:id', (_req, res) => {
   const file = path.join(PUBLIC_DIR, 'work', `${_req.params.id}.html`);
   // no-store to prevent any proxy/browser caching during development
   res.setHeader('Cache-Control', 'no-store, must-revalidate');
-  res.sendFile(file, (err) => {
-    if (err) {
-      // Fall back to SPA (client-side router will handle 404)
-      res.sendFile(path.join(PUBLIC_DIR, 'index.html'));
-    }
-  });
+  if (existsSync(file)) {
+    res.sendFile(file);
+  } else {
+    // Fall back to SPA (client-side router will handle 404)
+    res.sendFile(path.join(PUBLIC_DIR, 'index.html'));
+  }
 });
 
 // Static SPA: hashed assets are immutable, HTML is always revalidated.
