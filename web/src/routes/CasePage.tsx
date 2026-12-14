@@ -51,9 +51,110 @@ export default function CasePage({ initialParams }: CasePageProps) {
   const caseStudy = foundCaseStudy;
 
   const galleryImages = caseStudy.gallery.filter((g) => g.src);
-  const currentImage = galleryImages[lightboxIndex];
 
-  // Drag gallery state
+  // SSR-safe static render (no hooks, no event listeners)
+  if (!isClient) {
+    return (
+      <article className="case-page" data-case-id={project.id}>
+        <header className="case-hero">
+          <div className="case-hero-media">
+            <img
+              src={project.images[0]}
+              alt={project.name}
+              loading="eager"
+              fetchPriority="high"
+            />
+          </div>
+          <div className="case-hero-meta">
+            <span className="case-index mono">{project.index}</span>
+            <h1>{project.name}</h1>
+            <div className="case-hero-meta-row">
+              <span className="case-status">
+                <span className="status-dot status-dot--small" aria-hidden="true" />
+                <T value={project.status} />
+              </span>
+              <span className="case-year mono">{project.year}</span>
+            </div>
+            <div className="case-stack" aria-label="Stack">
+              {project.stack.map((item) => (
+                <span key={item}>{item}</span>
+              ))}
+            </div>
+          </div>
+        </header>
+
+        <main className="case-body">
+          <section className="case-section" data-reveal>
+            <h2><T value={caseStudy.problem} /></h2>
+          </section>
+
+          <section className="case-section" data-reveal>
+            <h2><T value={caseStudy.approach} /></h2>
+          </section>
+
+          <section className="case-section" data-reveal>
+            <h2><T value={caseStudy.result} /></h2>
+            {caseStudy.metrics.length > 0 && (
+              <div className="case-metrics">
+                {caseStudy.metrics.map((m, i) => (
+                  <div key={i} className="case-metric">
+                    <dt><T value={m.label} /></dt>
+                    <dd className="mono">{m.value}</dd>
+                  </div>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {galleryImages.length > 0 && (
+            <section className="case-section case-gallery-section" data-reveal>
+              <h2><T value={ui.work} /></h2>
+              <div className="drag-gallery" role="region" aria-label="Project gallery">
+                <div className="drag-gallery-track" style={{ transform: 'translateX(0px)' }}>
+                  {galleryImages.map((img, i) => (
+                    <figure key={img.src} className="drag-gallery-item">
+                      <img
+                        src={img.src}
+                        alt={img.alt.uk}
+                        loading={i === 0 ? 'eager' : 'lazy'}
+                      />
+                    </figure>
+                  ))}
+                </div>
+                {galleryImages.length > 1 && (
+                  <div className="drag-gallery-dots" aria-hidden="true">
+                    {galleryImages.map((_, i) => (
+                      <button
+                        key={i}
+                        className={`drag-gallery-dot ${i === 0 ? 'active' : ''}`}
+                        aria-label={`Go to image ${i + 1}`}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
+        </main>
+
+        <footer className="case-footer">
+          {project.url && (
+            <a href={project.url} target="_blank" rel="noopener noreferrer" className="case-link">
+              <T value={workCopy.open} />
+              <Arrow />
+            </a>
+          )}
+          <a href="/" className="case-link case-link--back">
+            <Arrow /> <T value={ui.work} />
+          </a>
+        </footer>
+      </article>
+    );
+  }
+
+  // ===== CLIENT-SIDE INTERACTIVE RENDER =====
+  const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [lightboxIndex, setLightboxIndex] = useState(0);
   const [translateX, setTranslateX] = useState(0);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
@@ -65,13 +166,13 @@ export default function CasePage({ initialParams }: CasePageProps) {
   const goTo = (index: number) => {
     const clamped = Math.max(0, Math.min(galleryImages.length - 1, index));
     setCurrentIndex(clamped);
-    if (!_reduced && isClient) {
+    if (!_reduced) {
       setTranslateX(-clamped * itemWidth);
     }
   };
 
   const onPointerDown = (e: React.PointerEvent) => {
-    if (_reduced || !isClient) return;
+    if (_reduced) return;
     setIsDragging(true);
     setStartX(e.clientX);
     setStartTranslate(translateX);
@@ -79,7 +180,7 @@ export default function CasePage({ initialParams }: CasePageProps) {
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
-    if (!isDragging || _reduced || !isClient) return;
+    if (!isDragging || _reduced) return;
     const delta = e.clientX - startX;
     const maxTranslate = -(galleryImages.length - 1) * itemWidth;
     const nextTranslate = Math.max(maxTranslate, Math.min(0, startTranslate + delta));
@@ -99,7 +200,7 @@ export default function CasePage({ initialParams }: CasePageProps) {
 
   useEffect(() => {
     const track = trackRef.current;
-    if (!track || !isClient) return;
+    if (!track) return;
     track.addEventListener('pointermove', onPointerMove as any);
     track.addEventListener('pointerup', onPointerUp as any);
     track.addEventListener('pointercancel', onPointerUp as any);
@@ -110,7 +211,7 @@ export default function CasePage({ initialParams }: CasePageProps) {
       track.removeEventListener('pointercancel', onPointerUp as any);
       track.removeEventListener('pointerleave', onPointerUp as any);
     };
-  }, [isDragging, isClient]);
+  }, [isDragging]);
 
   const openLightbox = (index: number) => {
     setLightboxIndex(index);
@@ -141,6 +242,8 @@ export default function CasePage({ initialParams }: CasePageProps) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [lightboxOpen]);
+
+  const currentImage = galleryImages[lightboxIndex];
 
   return (
     <>
@@ -203,8 +306,8 @@ export default function CasePage({ initialParams }: CasePageProps) {
                   ref={trackRef}
                   className="drag-gallery-track"
                   style={{
-                    transform: isClient ? `translateX(${translateX}px)` : `translateX(${-currentIndex * itemWidth}px)`,
-                    transition: _reduced || !isClient || isDragging ? 'none' : 'transform 0.4s cubic-bezier(0.22, 0.61, 0.36, 1)',
+                    transform: `translateX(${translateX}px)`,
+                    transition: _reduced || isDragging ? 'none' : 'transform 0.4s cubic-bezier(0.22, 0.61, 0.36, 1)',
                   }}
                   onPointerDown={onPointerDown}
                   onPointerMove={onPointerMove}
@@ -247,11 +350,9 @@ export default function CasePage({ initialParams }: CasePageProps) {
               <Arrow />
             </a>
           )}
-          {isClient && (
-            <Link to="/" className="case-link case-link--back">
-              <Arrow /> <T value={ui.work} />
-            </Link>
-          )}
+          <Link to="/" className="case-link case-link--back">
+            <Arrow /> <T value={ui.work} />
+          </Link>
         </footer>
       </article>
 
