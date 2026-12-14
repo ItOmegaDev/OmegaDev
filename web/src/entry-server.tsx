@@ -3,14 +3,40 @@ import { renderToPipeableStream } from 'react-dom/server';
 import { MemoryRouter } from 'react-router';
 import { Writable } from 'stream';
 import App from './App';
-import CasePage from './routes/CasePage';
 import NotFound from './routes/NotFound';
 
 /**
  * Build-time render for static export using renderToPipeableStream.
  *
- * Uses MemoryRouter to provide router context for hooks like useNavigate.
- * Supports Suspense boundaries for lazy-loaded components.
+ * Home page (/) is fully prerendered with React.
+ * Case study pages (/work/:id) get a static HTML shell — the interactive
+ * CasePage is rendered client-side only (CSR) to avoid hydration mismatches
+ * with React Router context.
+ */
+function CasePageShell({ id }: { id: string }) {
+  // Minimal static shell for SEO — no React hooks, no interactivity
+  return (
+    <article className="case-page" data-case-id={id}>
+      <header className="case-hero">
+        <div className="case-hero-media">
+          <img src={`/work/${id}/hero.webp`} alt={id} loading="eager" fetchPriority="high" />
+        </div>
+        <div className="case-hero-meta">
+          <span className="case-index mono">--</span>
+          <h1>Loading…</h1>
+        </div>
+      </header>
+      <main className="case-body">
+        <section className="case-section" data-reveal>
+          <h2>Loading case study…</h2>
+        </section>
+      </main>
+    </article>
+  );
+}
+
+/**
+ * Build-time render for static export using renderToPipeableStream.
  */
 export function render(url = '/'): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -22,10 +48,20 @@ export function render(url = '/'): Promise<string> {
       },
     });
 
+    let element: React.ReactElement;
+    if (url === '/') {
+      element = <App />;
+    } else if (url.startsWith('/work/')) {
+      const id = url.split('/work/')[1];
+      element = <CasePageShell id={id} />;
+    } else {
+      element = <NotFound />;
+    }
+
     const stream = renderToPipeableStream(
       <StrictMode>
         <MemoryRouter initialEntries={[url]}>
-          {url === '/' ? <App /> : url.startsWith('/work/') ? <CasePage initialParams={{ id: url.split('/work/')[1] }} /> : <NotFound />}
+          {element}
         </MemoryRouter>
       </StrictMode>,
       {
