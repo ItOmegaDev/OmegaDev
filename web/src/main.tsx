@@ -6,7 +6,8 @@ import '@fontsource/geist-mono/400.css';
 import '@fontsource/geist-mono/500.css';
 import { StrictMode } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
-import App from './App';
+import { RouterProvider } from 'react-router';
+import { router } from './router';
 import './styles.css';
 
 const container = document.getElementById('root');
@@ -16,7 +17,7 @@ if (!container) {
 
 const tree = (
   <StrictMode>
-    <App />
+    <RouterProvider router={router} />
   </StrictMode>
 );
 

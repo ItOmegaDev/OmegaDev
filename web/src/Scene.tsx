@@ -7,35 +7,27 @@ export type SceneTheme = 'dark' | 'light';
 interface SceneProps {
   theme: SceneTheme;
   reducedMotion: boolean;
+  ssr?: boolean;
 }
 
 type Palette = {
   metal: string;
-  glass: string;
-  line: string;
   accent: string;
   particle: string;
-  lineOpacity: number;
   particleOpacity: number;
 };
 
 const PALETTES: Record<SceneTheme, Palette> = {
   dark: {
-    metal: '#6f747f',
-    glass: '#2b2e35',
-    line: '#3f434d',
+    metal: '#9aa1ae',
     accent: '#7a5cff',
     particle: '#6a6f7c',
-    lineOpacity: 0.55,
     particleOpacity: 0.4,
   },
   light: {
-    metal: '#b9bcbf',
-    glass: '#dfe0dd',
-    line: '#8b909b',
+    metal: '#767b85',
     accent: '#5a3ce0',
     particle: '#7d828d',
-    lineOpacity: 0.5,
     particleOpacity: 0.3,
   },
 };
@@ -43,16 +35,22 @@ const PALETTES: Record<SceneTheme, Palette> = {
 const lerp = (from: number, to: number, amount: number) => from + (to - from) * amount;
 
 /**
- * The monolith.
+ * The signal form.
  *
- * A brushed-metal prism cut by three glass fins, an emissive signal line and
- * a thin orbital lattice. One composition, built once. Scroll dollies the
- * camera and rotates the body; the pointer tilts it. The palette is retargeted
- * in place on theme change instead of rebuilding geometry.
+ * A ruled surface: fifty-four straight metal lines between two rings, in two
+ * crossing families. With no shaded faces there is nothing to look plastic -
+ * the object is read as a weave, and twisting the rings morphs it. Built once;
+ * scroll twists and lifts it, the pointer tilts it, and the palette is
+ * retargeted in place on theme change.
  */
-export default function Scene({ theme, reducedMotion }: SceneProps) {
+export default function Scene({ theme, reducedMotion, ssr = false }: SceneProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const applyPaletteRef = useRef<((next: SceneTheme) => void) | null>(null);
+
+  // SSR: render a static canvas without three.js initialization
+  if (ssr) {
+    return <canvas ref={canvasRef} className="stage-canvas" aria-hidden="true" />;
+  }
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -94,35 +92,19 @@ export default function Scene({ theme, reducedMotion }: SceneProps) {
     };
 
     const metal = track(
-      new THREE.MeshPhysicalMaterial({
-        color: palette.metal,
-        metalness: 0.96,
-        roughness: 0.26,
-        clearcoat: 0.5,
-        clearcoatRoughness: 0.25,
-        envMapIntensity: 1.1,
-      }),
-    );
-    const glass = track(
-      new THREE.MeshPhysicalMaterial({
-        color: palette.glass,
-        metalness: 0.65,
-        roughness: 0.12,
-        transparent: true,
-        opacity: 0.72,
-        clearcoat: 1,
-        envMapIntensity: 1.4,
-      }),
-    );
-    const lineMaterial = track(
       new THREE.LineBasicMaterial({
-        color: palette.line,
+        color: palette.metal,
         transparent: true,
-        opacity: palette.lineOpacity,
+        opacity: 0.62,
+        depthWrite: false,
+        vertexColors: true,
       }),
     );
     const accent = track(
       new THREE.MeshBasicMaterial({ color: palette.accent, transparent: true, opacity: 0.95 }),
+    );
+    const signalMaterial = track(
+      new THREE.LineBasicMaterial({ color: palette.accent, transparent: true, opacity: 0.6 }),
     );
     const particleMaterial = track(
       new THREE.PointsMaterial({
@@ -135,56 +117,84 @@ export default function Scene({ theme, reducedMotion }: SceneProps) {
       }),
     );
 
-    // Body: a tall prism, slightly turned so two faces catch different light.
-    const body = new THREE.Mesh(track(new THREE.BoxGeometry(1.15, 3.05, 0.62)), metal);
-    body.rotation.y = -0.42;
-    rig.add(body);
+    // The signal form: an hourglass woven from straight metal lines between
+    // three rings - narrow waist, open mouths. With no shaded faces there is
+    // nothing to look plastic; the piece reads as a weave of light, and
+    // twisting one ring against the next morphs the whole surface.
+    const rings = [
+      { y: -1.45, radius: 0.98 },
+      { y: 0, radius: 0.46 },
+      { y: 1.45, radius: 0.98 },
+    ];
+    const perFamily = 46;
+    const families = 2;
+    const halves = rings.length - 1;
+    const lineCount = perFamily * families * halves;
 
-    // Glass fins cut through the prism at irregular heights. They spread as
-    // the hero scrolls away - the body comes apart before it leaves the stage.
-    const finGeometry = track(new THREE.BoxGeometry(2.45, 0.03, 1.25));
-    const fins: THREE.Mesh[] = [];
-    const finBase = [-0.92, 0.28, 1.18];
-    finBase.forEach((y, index) => {
-      const fin = new THREE.Mesh(finGeometry, glass);
-      fin.position.set(index % 2 === 0 ? 0.08 : -0.1, y, 0);
-      fin.rotation.y = -0.42 + (index - 1) * 0.09;
-      rig.add(fin);
-      fins.push(fin);
-    });
+    const lattice = (() => {
+      const positions = new Float32Array(lineCount * 2 * 3);
+      const colors = new Float32Array(lineCount * 2 * 3);
+      const geometry = track(new THREE.BufferGeometry());
+      geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+      geometry.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      const mesh = new THREE.LineSegments(geometry, metal);
+      rig.add(mesh);
+      return { geometry, positions, colors };
+    })();
 
-    // One emissive signal line down the front edge.
-    const signal = new THREE.Mesh(track(new THREE.BoxGeometry(0.012, 2.55, 0.012)), accent);
-    signal.position.set(0.49, 0.2, 0.33);
-    signal.rotation.y = -0.42;
-    rig.add(signal);
+    // Ends fade out, waist stays bright - the form dissolves into the page
+    // instead of stopping at a hard rim.
+    const shade = (y: number) => 0.16 + 0.84 * (1 - Math.min(1, Math.abs(y) / 1.45));
 
-    // Orbital lattice: three traces, one accent.
-    const traces: THREE.Line[] = [];
-    const traceCount = 3;
-    for (let index = 0; index < traceCount; index += 1) {
-      const radius = 2.1 + index * 0.52;
-      const points: THREE.Vector3[] = [];
-      const segments = 160;
-      for (let step = 0; step <= segments; step += 1) {
-        const angle = (step / segments) * Math.PI * 2;
-        points.push(new THREE.Vector3(Math.cos(angle) * radius, Math.sin(angle) * radius, 0));
+    const writeLattice = (twist: number) => {
+      const { positions, colors } = lattice;
+      let cursor = 0;
+      for (let half = 0; half < halves; half += 1) {
+        const from = rings[half];
+        const to = rings[half + 1];
+        for (let family = 0; family < families; family += 1) {
+          const direction = family === 0 ? 1 : -1;
+          for (let index = 0; index < perFamily; index += 1) {
+            const bottom = (index / perFamily) * Math.PI * 2;
+            const top = bottom + direction * twist;
+            positions[cursor] = Math.cos(bottom) * from.radius;
+            positions[cursor + 1] = from.y;
+            positions[cursor + 2] = Math.sin(bottom) * from.radius;
+            positions[cursor + 3] = Math.cos(top) * to.radius;
+            positions[cursor + 4] = to.y;
+            positions[cursor + 5] = Math.sin(top) * to.radius;
+
+            const bottomShade = shade(from.y);
+            const topShade = shade(to.y);
+            colors[cursor] = bottomShade;
+            colors[cursor + 1] = bottomShade;
+            colors[cursor + 2] = bottomShade;
+            colors[cursor + 3] = topShade;
+            colors[cursor + 4] = topShade;
+            colors[cursor + 5] = topShade;
+            cursor += 6;
+          }
+        }
       }
-      const geometry = track(new THREE.BufferGeometry().setFromPoints(points));
-      const trace = new THREE.Line(geometry, lineMaterial);
-      trace.rotation.x = Math.PI / 2.35 + index * 0.16;
-      trace.rotation.y = index * 0.34;
-      rig.add(trace);
-      traces.push(trace);
-    }
+      lattice.geometry.attributes.position.needsUpdate = true;
+      lattice.geometry.attributes.color.needsUpdate = true;
+    };
+    writeLattice(0.95);
 
-    const accentArc = new THREE.Mesh(
-      track(new THREE.TorusGeometry(2.62, 0.006, 4, 180, Math.PI * 0.62)),
-      accent,
-    );
-    accentArc.rotation.x = Math.PI / 2.35 + 0.16;
-    accentArc.rotation.z = 0.6;
-    rig.add(accentArc);
+    // One accent path threading the waist, so colour arrives as a single
+    // decision instead of a gradient.
+    const signalPoints: THREE.Vector3[] = [];
+    for (let index = 0; index <= 220; index += 1) {
+      const t = index / 220;
+      const angle = t * Math.PI * 2 * 1.6;
+      const radius = 0.3 + Math.abs(2 * t - 1) * 0.42;
+      signalPoints.push(
+        new THREE.Vector3(Math.cos(angle) * radius, (t - 0.5) * 2.86, Math.sin(angle) * radius),
+      );
+    }
+    const signalGeometry = track(new THREE.BufferGeometry().setFromPoints(signalPoints));
+    const signal = new THREE.Line(signalGeometry, signalMaterial);
+    rig.add(signal);
 
     // A sparse dust field flattened into the orbital plane.
     const particleCount = 260;
@@ -214,11 +224,8 @@ export default function Scene({ theme, reducedMotion }: SceneProps) {
 
     const targets = {
       metal: new THREE.Color(palette.metal),
-      glass: new THREE.Color(palette.glass),
-      line: new THREE.Color(palette.line),
       accent: new THREE.Color(palette.accent),
       particle: new THREE.Color(palette.particle),
-      lineOpacity: palette.lineOpacity,
       particleOpacity: palette.particleOpacity,
     };
 
@@ -229,6 +236,7 @@ export default function Scene({ theme, reducedMotion }: SceneProps) {
     let pointerY = 0;
     let scrollProgress = 0;
     let baseX = 0;
+    let baseY = 0;
     let narrow = false;
     let contactTop = Number.MAX_SAFE_INTEGER;
     let stageAlpha = 0;
@@ -240,8 +248,9 @@ export default function Scene({ theme, reducedMotion }: SceneProps) {
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
       narrow = width < 760;
-      rig.scale.setScalar(narrow ? 0.72 : 1);
-      baseX = narrow ? 0 : 2.1;
+      rig.scale.setScalar(narrow ? 0.58 : 1);
+      baseX = narrow ? 1.02 : 2.1;
+      baseY = narrow ? -0.5 : 0;
       rig.position.x = baseX;
     };
 
@@ -268,7 +277,7 @@ export default function Scene({ theme, reducedMotion }: SceneProps) {
 
     const renderStill = () => {
       rig.rotation.set(0.05, -0.42, 0);
-      rig.position.y = 0;
+      rig.position.set(baseX, baseY, 0);
       camera.position.set(0, 0, 10.4);
       camera.lookAt(0, 0, 0);
       renderer.render(scene, camera);
@@ -277,21 +286,16 @@ export default function Scene({ theme, reducedMotion }: SceneProps) {
     const applyPalette = (next: SceneTheme) => {
       palette = PALETTES[next];
       targets.metal.set(palette.metal);
-      targets.glass.set(palette.glass);
-      targets.line.set(palette.line);
       targets.accent.set(palette.accent);
       targets.particle.set(palette.particle);
-      targets.lineOpacity = palette.lineOpacity;
       targets.particleOpacity = palette.particleOpacity;
 
       if (!reducedMotion) return;
 
       metal.color.set(palette.metal);
-      glass.color.set(palette.glass);
-      lineMaterial.color.set(palette.line);
       accent.color.set(palette.accent);
+      signalMaterial.color.set(palette.accent);
       particleMaterial.color.set(palette.particle);
-      lineMaterial.opacity = palette.lineOpacity;
       particleMaterial.opacity = palette.particleOpacity;
       renderStill();
     };
@@ -328,30 +332,23 @@ export default function Scene({ theme, reducedMotion }: SceneProps) {
 
       const ease = 0.07;
       metal.color.lerp(targets.metal, ease);
-      glass.color.lerp(targets.glass, ease);
-      lineMaterial.color.lerp(targets.line, ease);
       accent.color.lerp(targets.accent, ease);
+      signalMaterial.color.lerp(targets.accent, ease);
       particleMaterial.color.lerp(targets.particle, ease);
-      lineMaterial.opacity = lerp(lineMaterial.opacity, targets.lineOpacity, ease);
       particleMaterial.opacity = lerp(particleMaterial.opacity, targets.particleOpacity, ease);
 
       // On contact the body lifts back up and settles smaller, clear of the
       // link column.
       const dock = contactRise;
-      rig.rotation.y = -0.42 + scroll * 0.85 + pointerX * 0.18 + time * 0.035;
+      rig.rotation.y = -0.42 + scroll * 1.15 + pointerX * 0.18 + time * 0.045;
       rig.rotation.x = 0.05 + pointerY * 0.08 - dock * 0.06;
-      rig.position.y = lerp(-scroll * 2.4, 0.35, dock);
+      rig.position.y = lerp(-scroll * 2.4, 0.35, dock) + baseY;
       rig.position.x = baseX + pointerX * 0.14;
 
-      traces.forEach((trace, index) => {
-        trace.rotation.z = time * (0.03 + index * 0.01) * (index % 2 === 0 ? 1 : -1);
-      });
-      accentArc.rotation.z = 0.6 + time * 0.05;
-
-      fins.forEach((fin, index) => {
-        fin.position.y = finBase[index] + scroll * (index - 1) * 0.62;
-        fin.rotation.y = -0.42 + (index - 1) * 0.09 + scroll * (index - 1) * 0.14;
-      });
+      // Twisting the top ring against the bottom morphs the whole surface:
+      // the weave opens, closes, then opens on the other diagonal.
+      writeLattice(0.95 + scroll * 1.15 + Math.sin(time * 0.22) * 0.08);
+      signal.rotation.y = time * 0.03;
 
       particles.rotation.y = -time * 0.02;
 

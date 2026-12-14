@@ -7,12 +7,15 @@ import {
   brand,
   contact,
   contacts,
+  cv,
+  engagement,
   engineering,
   hero,
   infra,
   manifesto,
   nav,
   projects,
+  services,
   titleByLang,
   ui,
   workCopy,
@@ -21,6 +24,9 @@ import {
 } from './content';
 
 const Scene = lazy(() => import('./Scene'));
+import SceneSSR from './SceneSSR';
+import CV from './components/CV';
+import Services from './components/Services';
 
 const THEME_KEY = 'omega.theme';
 const LANG_KEY = 'omega.lang';
@@ -381,8 +387,14 @@ function Health({
 }
 
 export default function App() {
-  const [theme, setTheme] = useState<Theme>('dark');
-  const [lang, setLang] = useState<Lang>('uk');
+  const [theme, setTheme] = useState<Theme>(() => {
+    if (typeof window !== 'undefined') return readTheme();
+    return 'dark';
+  });
+  const [lang, setLang] = useState<Lang>(() => {
+    if (typeof window !== 'undefined') return readLang();
+    return 'uk';
+  });
   const [menuOpen, setMenuOpen] = useState(false);
   const [ready, setReady] = useState(false);
   const [activeNode, setActiveNode] = useState('edge');
@@ -442,8 +454,6 @@ export default function App() {
         const max = document.documentElement.scrollHeight - window.innerHeight;
         setProgress(max > 0 ? Math.min(1, window.scrollY / max) : 0);
         setScrolled(window.scrollY > 32);
-        // Hero type drifts a little slower than the page, so the object and the
-        // words separate as the first screen leaves.
         const lift = Math.min(window.scrollY, window.innerHeight) * 0.16;
         document.documentElement.style.setProperty('--hero-lift', `${lift.toFixed(1)}px`);
       });
@@ -473,7 +483,8 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    const targets = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'));    if (!targets.length) return;
+    const targets = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'));
+    if (!targets.length) return;
     if (reduced) {
       targets.forEach((target) => target.classList.add('is-in'));
       return;
@@ -543,8 +554,11 @@ export default function App() {
         <T value={ui.skip} />
       </a>
 
-      <div className="stage" aria-hidden="true">
-        {ready ? (
+      <div className="stage" aria-hidden="true" suppressHydrationWarning>
+        {typeof window === 'undefined' || document.querySelector('meta[name="prerendered"]') ? (
+          // SSR or prerendered page: render static canvas to match server HTML
+          <SceneSSR theme={theme} reducedMotion={true} />
+        ) : ready ? (
           <Suspense fallback={null}>
             <Scene theme={theme} reducedMotion={reduced} />
           </Suspense>
@@ -763,6 +777,13 @@ export default function App() {
                         <Arrow />
                       </a>
                     ) : null}
+                    <a
+                      className="case-link case-link--case"
+                      href={`/work/${project.id}`}
+                    >
+                      <T value={workCopy.viewCase} />
+                      <Arrow />
+                    </a>
                   </div>
 
                   <div className="case-plot">
@@ -770,6 +791,15 @@ export default function App() {
                     <span className="plot-caption mono">
                       FIG. {project.index} / {project.name.toUpperCase()}
                     </span>
+                    {project.images[0] && (
+                      <div className="case-plot-photo">
+                        <img
+                          src={project.images[0]}
+                          alt={project.name}
+                          loading="lazy"
+                        />
+                      </div>
+                    )}
                   </div>
                 </div>
               </article>
@@ -884,8 +914,12 @@ export default function App() {
           </div>
         </section>
 
+        <section className="chapter services" id="services">
+          <Services services={services} engagement={engagement} />
+        </section>
+
         <section className="chapter about" id="about">
-          <SectionHead index="04" title={about.title} />
+          <SectionHead index="05" title={about.title} />
 
           <div className="about-statement" data-reveal>
             <p>
@@ -944,8 +978,12 @@ export default function App() {
           </div>
         </section>
 
+        <section className="chapter cv" id="cv">
+          <CV cv={cv} />
+        </section>
+
         <section className="chapter contact" id="contact">
-          <span className="contact-index mono">05 / CONTACT</span>
+          <span className="contact-index mono">07 / CONTACT</span>
           <h2 className="contact-title" data-reveal>
             {contact.lines.map((line, index) => (
               <span key={line.en} className={index === 2 ? 'contact-line contact-line--accent' : 'contact-line'}>

@@ -1,19 +1,17 @@
 /**
- * Prerender the home page into dist/index.html.
+ * Prerender all routes into static HTML files.
  *
- * There is exactly one route, so instead of pulling in a full SSG framework
- * we bundle the app for Node with esbuild, render it to a string and replace
- * the root placeholder in the built HTML. No client code changes, no runtime
- * dependency, and the edge CSP stays as strict as it is now.
+ * Routes: /, /work/omegaproxy, /work/discordauth, /work/adminmc, /work/omegamc
+ * Each route gets its own HTML file for SEO and edge CSP compatibility.
  */
 import { build } from 'esbuild';
-import { readFile, rm, writeFile } from 'node:fs/promises';
+import { readFile, rm, writeFile, mkdir } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const outfile = resolve(root, 'dist-ssr/entry-server.mjs');
-const indexPath = resolve(root, 'dist/index.html');
+const distDir = resolve(root, 'dist');
 
 await build({
   entryPoints: [resolve(root, 'src/entry-server.tsx')],
@@ -28,16 +26,36 @@ await build({
 });
 
 const { render } = await import(pathToFileURL(outfile).href);
-const markup = render();
-const template = await readFile(indexPath, 'utf8');
+
+const routes = [
+  { url: '/', filename: 'index.html' },
+  { url: '/work/omegaproxy', filename: 'work/omegaproxy.html' },
+  { url: '/work/discordauth', filename: 'work/discordauth.html' },
+  { url: '/work/adminmc', filename: 'work/adminmc.html' },
+  { url: '/work/omegamc', filename: 'work/omegamc.html' },
+];
+
+// Read the base template once
+const template = await readFile(resolve(distDir, 'index.html'), 'utf8');
 const placeholder = '<div id="root"></div>';
 
 if (!template.includes(placeholder)) {
   throw new Error(`prerender: ${placeholder} not found in dist/index.html`);
 }
 
-const html = template.replace(placeholder, `<div id="root">${markup}</div>`);
-await writeFile(indexPath, html, 'utf8');
-await rm(resolve(root, 'dist-ssr'), { recursive: true, force: true });
+// Ensure work directory exists
+await mkdir(resolve(distDir, 'work'), { recursive: true });
 
-console.log(`prerender: index.html ${(html.length / 1024).toFixed(1)} kB`);
+for (const route of routes) {
+  const markup = await render(route.url);
+  let html = template.replace(placeholder, `<div id="root">${markup}</div>`);
+  // Remove old inline prerender script if present
+  html = html.replace('<script>window.__PRERENDERED__ = true;</script>', '');
+  // Inject prerender marker via meta tag (CSP-safe)
+  html = html.replace('<meta name="color-scheme" content="dark light" />', '<meta name="color-scheme" content="dark light" />\n    <meta name="prerendered" content="true" />');
+  const outPath = resolve(distDir, route.filename);
+  await writeFile(outPath, html, 'utf8');
+  console.log(`prerender: ${route.filename} ${(html.length / 1024).toFixed(1)} kB`);
+}
+
+await rm(resolve(root, 'dist-ssr'), { recursive: true, force: true });

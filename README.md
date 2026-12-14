@@ -17,27 +17,31 @@ Backend systems in Go and Node.js, interfaces in React, and the servers that kee
 
 ## What it is
 
-A single-page portfolio built around one idea: show the systems, not a list of logos.
+A multi-page editorial portfolio built around one idea: show the systems, not a list of logos.
 
 | Section | What lives there |
 | --- | --- |
-| Hero | positioning, availability, one WebGL composition |
-| Selected projects | four editorial blocks led by OmegaProxy |
-| Infrastructure | interactive logical diagram: Internet -> EdgeProxy -> Services -> Data -> Monitoring |
-| Stack | five groups with a description of the actual experience behind each |
-| Activity | public repositories with their last push |
-| Experience | what actually runs under my control |
-| About | engineering approach and working principles |
+| Hero | positioning, availability, one WebGL composition (signal form) |
+| Manifesto | engineering philosophy + system facts |
+| Selected projects | four editorial blocks with SVG diagrams + photo previews, hover zoom, case study links |
+| Infrastructure | interactive logical diagram: Internet → EdgeProxy → Services → Data → Monitoring |
+| Services + Pricing | 4 transparent cards with hover lift, inclusions list, transparent pricing |
+| CV | timeline with stagger reveal, stack cloud, fact counters |
+| About | engineering approach and working principles, track record |
 | Contact | direct links and the closing call to action |
 
-The infrastructure diagram is illustrative architecture, not a live topology. It publishes no
-private addresses, and the only runtime numbers on the page come from `/api/health` - nothing is
-invented to fill a panel.
+Case study pages (`/work/:id`) — dedicated routes for each project:
+- **EdgeProxy** — Go data plane, custom binary tunnel protocol, ACME, Node.js control plane + React dashboard
+- **DiscordAuth** — Velocity/Paper plugin, Discord verification + BCrypt, IP-bound sessions, PlaceholderAPI
+- **AdminMC** — role-based permissions, command blocking, timed bans, vanish, audit log
+- **OmegaMC** — Velocity + Purpur network, Geyser/Floodgate cross-platform, daily operations
 
-Both languages (UK / EN) are rendered into the HTML and resolved by CSS through `html[data-lang]`,
-so the page is complete for crawlers and there is no language flash. Theme and language persist in
-`localStorage`; the theme wipes in as a circle from the toggle via the View Transitions API, with a
-colour-fade fallback and an instant swap under `prefers-reduced-motion`.
+Drag-swipe gallery with 1:1 finger tracking, keyboard navigation, lightbox, focus-trap.
+Interactive 3D background: pointer parallax, scroll twist/dolly, contact ripple, 60fps cap.
+
+Both languages (UK / EN) rendered into HTML, resolved by CSS via `html[data-lang]`.
+Theme + language persist in `localStorage`; theme transition via View Transitions API (circle wipe),
+colour-fade fallback, instant swap under `prefers-reduced-motion`.
 
 ## Screens
 
@@ -53,10 +57,17 @@ colour-fade fallback and an instant swap under `prefers-reduced-motion`.
 </table>
 
 ![Selected projects](docs/screenshots/projects-dark.png)
-
 ![Interactive infrastructure diagram](docs/screenshots/infrastructure-dark.png)
+![Services + Pricing](docs/screenshots/services-dark.png)
+![CV timeline](docs/screenshots/cv-dark.png)
+![About & Track record](docs/screenshots/about-dark.png)
+![Contact](docs/screenshots/contact-dark.png)
 
-![Contact section](docs/screenshots/contact-dark.png)
+**Case study pages (desktop + mobile):**
+- EdgeProxy: `docs/screenshots/omegaproxy-desktop.png`, `docs/screenshots/omegaproxy-mobile.png`
+- DiscordAuth: `docs/screenshots/discordauth-desktop.png`, `docs/screenshots/discordauth-mobile.png`
+- AdminMC: `docs/screenshots/adminmc-desktop.png`, `docs/screenshots/adminmc-mobile.png`
+- OmegaMC: `docs/screenshots/omegamc-desktop.png`, `docs/screenshots/omegamc-mobile.png`
 
 ---
 
@@ -91,7 +102,7 @@ web/
   src/App.tsx            nav, hero, sections, theme/language controls
   src/content.ts         all copy and project/infra data, typed
   src/components/T.tsx   renders both languages, CSS picks one
-  src/Scene.tsx          one Three.js canvas - the monolith, its fins and orbit
+  src/Scene.tsx          one Three.js canvas - the line-woven signal form
   src/entry-server.tsx   renderToString entry for the prerender step
   scripts/prerender.mjs  bundles the SSR entry with esbuild and injects the markup
   src/styles.css         design tokens, layout, responsive rules, reduced motion
@@ -122,10 +133,12 @@ How the pieces behave:
 - **The database is optional.** If Mongo is down the API still serves the bundled file and the site
   never throws a 500 at the visitor.
 - **The scene is built once.** A theme switch retargets the palette with an eased lerp, so geometry
-  and particles are never rebuilt. The composition has two acts: it holds the hero (pointer tilt,
-  scroll dolly, the glass fins spreading), fades out while the dense editorial sections are read, and
-  returns smaller for the contact. It renders a single static frame under `prefers-reduced-motion`,
-  pauses while the tab is hidden, and caps device pixel ratio at 1.5.
+  and particles are never rebuilt. The hero object is a ruled surface: two crossing families of
+  straight metal lines between three rings, twisted into an hourglass. There are no shaded faces to
+  go plastic, and twisting the rings morphs the whole surface on scroll. The composition has two
+  acts: it holds the hero (pointer tilt, scroll twist and dolly), fades out while the dense editorial
+  sections are read, and returns smaller for the contact. It renders a single static frame under
+  `prefers-reduced-motion`, pauses while the tab is hidden, and caps device pixel ratio at 1.5.
 
 ---
 
@@ -210,9 +223,15 @@ ssh -p 5555 omega@k.ipit.ooo 'docker exec landing-dev-db mongodump --db landing 
 - [x] Build-time prerender for SEO without weakening the CSP
 - [x] Dark / light theme and UK / EN with animated transitions
 - [x] Reduced-motion fallbacks for the scene and all transitions
-- [ ] Dedicated case study pages (`/work/omegaproxy`, `/work/discordauth`)
+- [x] Dedicated case study pages (`/work/omegaproxy`, `/work/discordauth`, `/work/adminmc`, `/work/omegamc`)
+- [x] Drag-swipe gallery with 1:1 finger tracking, keyboard, lightbox
+- [x] Interactive 3D background (pointer parallax, scroll twist, contact ripple)
+- [x] Services + Pricing with transparent cards
+- [x] CV with timeline stagger reveal
+- [x] Production deployment to `dev.0mega.pp.ua` with CSP `script-src 'self'`
 - [ ] `og:image` generated at build time instead of reusing the avatar
 - [ ] Real observability data behind the Monitoring node, only if a safe public endpoint exists
+- [ ] Replace placeholder images in `web/public/work/<id>/` with real screenshots
 
 ## License
 

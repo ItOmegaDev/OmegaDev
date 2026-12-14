@@ -14,14 +14,17 @@
     "@fontsource/geist-sans": "^5.1.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "react-router": "^7.18.7",
     "three": "^0.180.0"
   },
   "devDependencies": {
+    "@types/node": "^26.6.12",
     "@types/react": "^19.0.7",
     "@types/react-dom": "^19.0.3",
     "@types/three": "^0.180.0",
     "@vitejs/plugin-react": "^4.3.4",
     "esbuild": "^0.25.12",
+    "playwright-core": "^1.66.0",
     "typescript": "^5.7.3",
     "vite": "^6.0.7"
   },
