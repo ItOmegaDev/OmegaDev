@@ -247,9 +247,11 @@ export default function CasePage({ initialParams }: CasePageProps) {
               <Arrow />
             </a>
           )}
-          <Link to="/" className="case-link case-link--back">
-            <Arrow /> <T value={ui.work} />
-          </Link>
+          {isClient && (
+            <Link to="/" className="case-link case-link--back">
+              <Arrow /> <T value={ui.work} />
+            </Link>
+          )}
         </footer>
       </article>
 
@@ -283,10 +285,10 @@ function NotFoundContent() {
       <p className="not-found-text">
         <T value={{ uk: 'Сторінку не знайдено', en: 'Page not found' }} />
       </p>
-      <Link to="/" className="case-link">
+      <a href="/" className="case-link">
         <T value={{ uk: 'На головну', en: 'Back home' }} />
         <Arrow />
-      </Link>
+      </a>
     </section>
   );
 }
