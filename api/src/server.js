@@ -95,7 +95,8 @@ app.use('/api', (_req, res) => {
 // These are static HTML files generated at build: /work/:id.html
 app.get('/work/:id', (_req, res) => {
   const file = path.join(PUBLIC_DIR, 'work', `${_req.params.id}.html`);
-  res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
+  // no-store to prevent any proxy/browser caching during development
+  res.setHeader('Cache-Control', 'no-store, must-revalidate');
   res.sendFile(file, (err) => {
     if (err) {
       // Fall back to SPA (client-side router will handle 404)
