@@ -13,7 +13,7 @@ export default function Services({ services, engagement }: ServicesProps) {
         index="04"
         title={{ uk: 'Послуги та ціни', en: 'Services & Pricing' }}
         note={{
-          uk: 'Прозорі фіксовані ціни. Все, що входить — у картці. Без «зверніться за ціною».',
+          uk: 'Прозорі фіксовані ціни. Все, що входить - у картці. Без "зверніться за ціною".',
           en: 'Transparent fixed prices. Everything included is in the card. No "contact for pricing".',
         }}
       />

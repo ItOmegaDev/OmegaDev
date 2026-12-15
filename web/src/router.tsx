@@ -1,23 +1,19 @@
 import { createBrowserRouter } from 'react-router';
-import { lazy } from 'react';
+import RootLayout from './routes/RootLayout';
+import Home from './routes/Home';
+import CasePage from './routes/CasePage';
+import NotFound from './routes/NotFound';
 
-const App = lazy(() => import('./App'));
-const CasePage = lazy(() => import('./routes/CasePage'));
-const NotFound = lazy(() => import('./routes/NotFound'));
-
-// CasePage is CSR-only. The static HTML is served by Express (work/:id.html)
-// and React mounts into it via partial hydration (no SSR for this route).
+// Every route is prerendered at build time (scripts/prerender.mjs) from the
+// same component tree, so the client hydrates instead of mounting from scratch.
 export const router = createBrowserRouter([
   {
     path: '/',
-    Component: App,
-  },
-  {
-    path: '/work/:id',
-    Component: CasePage,
-  },
-  {
-    path: '*',
-    Component: NotFound,
+    Component: RootLayout,
+    children: [
+      { index: true, Component: Home },
+      { path: 'work/:id', Component: CasePage },
+      { path: '*', Component: NotFound },
+    ],
   },
 ]);

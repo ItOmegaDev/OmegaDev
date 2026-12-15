@@ -86,9 +86,9 @@ colour-fade fallback, instant swap under `prefers-reduced-motion`.
 | Proxy | Caddy 2 - Let's Encrypt TLS, HSTS, CSP |
 | Deploy | Docker Compose on Ubuntu 24.04 |
 
-Page weight: **~44 KB** prerendered HTML (**~9.6 KB** gzipped), **~82 KB** gzipped app JS,
-**~124 KB** gzipped lazy 3D chunk, **~7.6 KB** gzipped CSS. There is no CDN and the page makes no
-third-party requests at runtime.
+Page weight: home **~64 KB** prerendered HTML (**~13.2 KB** gzipped), case page **~18 KB**
+(**~4.2 KB** gzipped), **~121 KB** gzipped app JS, **~120 KB** gzipped lazy 3D chunk,
+**~10 KB** gzipped CSS. There is no CDN and the page makes no third-party requests at runtime.
 
 `web/vite.config.ts` sets `assetsInlineLimit: 0` on purpose: the edge CSP allows `font-src 'self'`
 only, so font subsets must stay as files rather than `data:` URIs.
@@ -99,17 +99,23 @@ only, so font subsets must stay as files rather than `data:` URIs.
 
 ```
 web/
-  src/App.tsx            nav, hero, sections, theme/language controls
+  src/site.tsx           theme/lang context, header, footer, scene stage, reveal hook
+  src/router.tsx         react-router v7 route tree (layout + index + work/:id + *)
+  src/routes/
+    RootLayout.tsx       shared chrome around <Outlet/>: header, footer, 3D stage
+    Home.tsx             hero, manifesto, projects, infrastructure, services, CV, contact
+    CasePage.tsx         full case study: hero, sections, drag gallery, lightbox, next case
+    NotFound.tsx         prerendered 404 page
   src/content.ts         all copy and project/infra data, typed
   src/components/T.tsx   renders both languages, CSS picks one
   src/Scene.tsx          one Three.js canvas - the line-woven signal form
-  src/entry-server.tsx   renderToString entry for the prerender step
-  scripts/prerender.mjs  bundles the SSR entry with esbuild and injects the markup
+  src/entry-server.tsx   renderToPipeableStream entry, same tree as the router
+  scripts/prerender.mjs  bundles the SSR entry, renders every route, writes per-route meta
   src/styles.css         design tokens, layout, responsive rules, reduced motion
   public/theme-init.js   restores theme/lang before first paint (external, CSP-safe)
-  public/                avatar, brand icon set, manifest
+  public/                avatar, brand icon set, manifest, work/<id>/ diagrams
 api/
-  src/server.js          Express - /api/profile, /api/health, serves the built site
+  src/server.js          Express - /api/profile, /api/health, serves prerendered routes
   src/db.js              Mongoose models, connection, versioned seeding
   data/profile.json      content source for the API copy
 Dockerfile               multi-stage: build the site, then a Node runtime
@@ -119,10 +125,15 @@ deploy/Caddyfile.snippet site block for the proxy
 
 How the pieces behave:
 
-- **Static first.** `npm run build` runs `tsc`, `vite build`, then `scripts/prerender.mjs`. The
-  script bundles `entry-server.tsx`, renders the app to a string and replaces `<div id="root"></div>`
-  in `dist/index.html`. React hydrates that markup on the client. No inline scripts, so the edge CSP
-  stays `script-src 'self'`.
+- **Static first, every route.** `npm run build` runs `tsc`, `vite build`, then `scripts/prerender.mjs`.
+  The script bundles `entry-server.tsx` (the exact component tree the client router uses), renders
+  `/`, `/work/<id>` and the 404 page, and writes `dist/index.html`, `dist/work/<id>.html` and
+  `dist/404.html` with per-route title, description, canonical and OG tags. React hydrates that
+  markup on the client. No inline scripts, so the edge CSP stays `script-src 'self'`.
+- **Express maps clean URLs to those files.** `/` serves `index.html`, `/work/:id` (and
+  `/work/:id.html`) serves `work/<id>.html` before `express.static` runs, and unknown paths serve
+  `404.html` with status 404. Sibling asset folders like `/work/<id>/hero.svg` are served by static.
+  The edge proxy must pass `/work/*` through unchanged - no rewrite or `strip_path_prefix`.
 - **Both languages in the DOM.** `T` renders a `uk` and an `en` span; `html[data-lang]` decides which
   one is visible. The prerendered page therefore contains the full text in both languages.
 - **No flash of the wrong theme.** `public/theme-init.js` is loaded in `<head>` before paint and

@@ -47,12 +47,13 @@ function shouldCountView(ip) {
 
 const app = express();
 
+app.disable('x-powered-by');
+
 // Behind Caddy: required so rate limiting and logs see the real client IP.
 if (process.env.TRUST_PROXY === '1') {
   app.set('trust proxy', 1);
 }
 
-app.disable('x-powered-by');
 app.use((_req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
@@ -92,10 +93,51 @@ app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'not_found' });
 });
 
-// Static SPA: hashed assets are immutable, HTML is always revalidated.
+const CASE_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
+const notFoundPage = path.join(PUBLIC_DIR, '404.html');
+const indexPage = path.join(PUBLIC_DIR, 'index.html');
+
+function sendHtml(res, file, status = 200) {
+  res.status(status);
+  res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+  res.sendFile(file);
+}
+
+function sendNotFound(res) {
+  if (existsSync(notFoundPage)) {
+    sendHtml(res, notFoundPage, 404);
+    return;
+  }
+  res.status(404).setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.end('<!doctype html><title>404</title><h1>404</h1>');
+}
+
+app.get('/', (_req, res) => {
+  sendHtml(res, indexPage);
+});
+
+// Prerendered case pages live at /work/<id>.html and are served on the clean
+// URL. This must stay before express.static: a sibling /work/<id>/ asset folder
+// would otherwise trigger a directory redirect to /work/<id>/.
+app.get(['/work/:id', '/work/:id.html'], (req, res) => {
+  const id = req.params.id.replace(/\.html$/, '');
+  if (!CASE_ID.test(id)) {
+    sendNotFound(res);
+    return;
+  }
+  const file = path.join(PUBLIC_DIR, 'work', `${id}.html`);
+  if (existsSync(file)) {
+    sendHtml(res, file);
+    return;
+  }
+  sendNotFound(res);
+});
+
+// Static assets: hashed files are immutable; HTML is always revalidated.
 app.use(
   express.static(PUBLIC_DIR, {
     index: false,
+    redirect: false,
     setHeaders(res, filePath) {
       if (filePath.includes(`${path.sep}assets${path.sep}`)) {
         res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
@@ -104,24 +146,10 @@ app.use(
   }),
 );
 
-// Serve prerendered case study pages — support both /work/:id and /work/:id.html
-app.get(['/work/:id', '/work/:id.html'], (req, res) => {
-  console.log('[express] /work/:id hit:', req.params.id);
-  const id = req.params.id.replace(/\.html$/, '');
-  const file = path.join(PUBLIC_DIR, 'work', `${id}.html`);
-  if (existsSync(file)) {
-    console.log('[express] serving file:', file);
-    res.setHeader('Cache-Control', 'no-store, must-revalidate');
-    res.sendFile(file);
-  } else {
-    console.log('[express] file not found, fallback to index.html');
-    res.sendFile(path.join(PUBLIC_DIR, 'index.html'));
-  }
-});
-
+// Everything else is the prerendered 404 page (status 404), never the home
+// markup - a mismatched shell would fail hydration on unknown URLs.
 app.get('*', (_req, res) => {
-  res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
-  res.sendFile(path.join(PUBLIC_DIR, 'index.html'));
+  sendNotFound(res);
 });
 
 // Never leak stack traces or driver details to the client.
