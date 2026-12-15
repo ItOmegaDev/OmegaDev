@@ -92,7 +92,19 @@ app.use('/api', (_req, res) => {
   res.status(404).json({ error: 'not_found' });
 });
 
-// Serve prerendered case study pages BEFORE static SPA fallback.
+// Static SPA: hashed assets are immutable, HTML is always revalidated.
+app.use(
+  express.static(PUBLIC_DIR, {
+    index: false,
+    setHeaders(res, filePath) {
+      if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      }
+    },
+  }),
+);
+
+// Serve prerendered case study pages AFTER static assets, BEFORE SPA fallback.
 // These are static HTML files generated at build: /work/:id.html
 app.get('/work/:id', (req, res) => {
   console.log('[express] /work/:id hit:', req.params.id);
@@ -106,18 +118,6 @@ app.get('/work/:id', (req, res) => {
     res.sendFile(path.join(PUBLIC_DIR, 'index.html'));
   }
 });
-
-// Static SPA: hashed assets are immutable, HTML is always revalidated.
-app.use(
-  express.static(PUBLIC_DIR, {
-    index: false,
-    setHeaders(res, filePath) {
-      if (filePath.includes(`${path.sep}assets${path.sep}`)) {
-        res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
-      }
-    },
-  }),
-);
 
 app.get('*', (_req, res) => {
   res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
