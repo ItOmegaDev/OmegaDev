@@ -104,11 +104,11 @@ app.use(
   }),
 );
 
-// Serve prerendered case study pages AFTER static assets, BEFORE SPA fallback.
-// These are static HTML files generated at build: /work/:id.html
-app.get('/work/:id', (req, res) => {
+// Serve prerendered case study pages — support both /work/:id and /work/:id.html
+app.get(['/work/:id', '/work/:id.html'], (req, res) => {
   console.log('[express] /work/:id hit:', req.params.id);
-  const file = path.join(PUBLIC_DIR, 'work', `${req.params.id}.html`);
+  const id = req.params.id.replace(/\.html$/, '');
+  const file = path.join(PUBLIC_DIR, 'work', `${id}.html`);
   if (existsSync(file)) {
     console.log('[express] serving file:', file);
     res.setHeader('Cache-Control', 'no-store, must-revalidate');
