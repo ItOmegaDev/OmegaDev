@@ -15,9 +15,6 @@ export const router = createBrowserRouter([
   {
     path: '/work/:id',
     Component: CasePage,
-    // Disable SSR for this route — static HTML served by Express
-    // React will mount into existing DOM (partial hydration)
-    ssr: false,
   },
   {
     path: '*',

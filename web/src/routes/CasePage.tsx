@@ -293,8 +293,8 @@ function Lightbox({
 }) {
   const handleKey = (e: KeyboardEvent) => {
     if (e.key === 'Escape') onClose();
-    if (e.key === 'ArrowRight') nextImage();
-    if (e.key === 'ArrowLeft') prevImage();
+    if (e.key === 'ArrowRight') onNext();
+    if (e.key === 'ArrowLeft') onPrev();
   };
 
   useEffect(() => {
@@ -304,7 +304,7 @@ function Lightbox({
       window.removeEventListener('keydown', handleKey);
       document.body.style.overflow = '';
     };
-  }, []);
+  }, [onNext, onPrev]);
 
   return (
     <div className="lightbox" role="dialog" aria-modal="true" aria-label="Image viewer">

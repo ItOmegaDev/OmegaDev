@@ -1,10 +1,6 @@
 import { projects, caseStudies, workCopy } from './content';
 import { T } from './components/T';
 
-interface CasePageShellProps {
-  id: string;
-}
-
 /**
  * Minimal static shell for case study pages — SEO only, no interactivity.
  * No React hooks, no Router, no event listeners.
@@ -86,7 +82,7 @@ export function CasePageShell({ id }: { id: string }) {
 
         {galleryImages.length > 0 && (
           <section className="case-section case-gallery-section" data-reveal>
-            <h2><T value={workCopy.work} /></h2>
+            <h2><T value={workCopy.title} /></h2>
             <div className="drag-gallery" role="region" aria-label="Project gallery">
               <div className="drag-gallery-track" style={{ transform: 'translateX(0px)' }}>
                 {galleryImages.map((img, i) => (
