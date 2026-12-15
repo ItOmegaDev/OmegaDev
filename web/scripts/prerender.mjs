@@ -29,10 +29,8 @@ const { render } = await import(pathToFileURL(outfile).href);
 
 const routes = [
   { url: '/', filename: 'index.html' },
-  { url: '/work/omegaproxy', filename: 'work/omegaproxy.html' },
-  { url: '/work/discordauth', filename: 'work/discordauth.html' },
-  { url: '/work/adminmc', filename: 'work/adminmc.html' },
-  { url: '/work/omegamc', filename: 'work/omegamc.html' },
+  // Case study pages are served as static HTML by Express (see server.js)
+  // and generated via generate-case-pages.mjs (if needed), not by React SSR.
 ];
 
 // Read the base template once
