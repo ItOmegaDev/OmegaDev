@@ -108,13 +108,15 @@ app.get('/work/:id', (_req, res) => {
 
 // Serve prerendered case study pages BEFORE static SPA fallback.
 // These are static HTML files generated at build: /work/:id.html
-app.get('/work/:id', (_req, res) => {
-  const file = path.join(PUBLIC_DIR, 'work', `${_req.params.id}.html`);
+app.get('/work/:id', (req, res) => {
+  console.log('[express] /work/:id hit:', req.params.id);
+  const file = path.join(PUBLIC_DIR, 'work', `${req.params.id}.html`);
   if (existsSync(file)) {
+    console.log('[express] serving file:', file);
     res.setHeader('Cache-Control', 'no-store, must-revalidate');
     res.sendFile(file);
   } else {
-    // Fall back to SPA (client-side router will handle 404)
+    console.log('[express] file not found, fallback to index.html');
     res.sendFile(path.join(PUBLIC_DIR, 'index.html'));
   }
 });
