@@ -1,4 +1,4 @@
-import { projects, caseStudies, workCopy } from './content';
+import { projects, caseStudies, workCopy, ui } from './content';
 import { T } from './components/T';
 
 /**
@@ -119,7 +119,7 @@ export function CasePageShell({ id }: { id: string }) {
           </a>
         )}
         <a href="/" className="case-link case-link--back">
-          <Arrow /> <T value={workCopy.work} />
+          <Arrow /> <T value={ui.work} />
         </a>
       </footer>
     </article>

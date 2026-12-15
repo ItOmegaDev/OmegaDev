@@ -106,6 +106,19 @@ app.get('/work/:id', (_req, res) => {
   }
 });
 
+// Serve prerendered case study pages BEFORE static SPA fallback.
+// These are static HTML files generated at build: /work/:id.html
+app.get('/work/:id', (_req, res) => {
+  const file = path.join(PUBLIC_DIR, 'work', `${_req.params.id}.html`);
+  if (existsSync(file)) {
+    res.setHeader('Cache-Control', 'no-store, must-revalidate');
+    res.sendFile(file);
+  } else {
+    // Fall back to SPA (client-side router will handle 404)
+    res.sendFile(path.join(PUBLIC_DIR, 'index.html'));
+  }
+});
+
 // Static SPA: hashed assets are immutable, HTML is always revalidated.
 app.use(
   express.static(PUBLIC_DIR, {
