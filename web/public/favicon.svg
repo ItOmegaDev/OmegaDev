@@ -1,12 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Omega">
-  <rect width="64" height="64" rx="14" fill="#08090b" />
-  <rect x="0.5" y="0.5" width="63" height="63" rx="13.5" fill="none" stroke="#ff4d2e" stroke-opacity="0.22" />
-  <path
-    d="M12.5 43.5H21V34.2a11 11 0 0 1 22 0v9.3H51.5"
-    fill="none"
-    stroke="#ff4d2e"
-    stroke-width="5.2"
-    stroke-linecap="butt"
-    stroke-linejoin="miter"
-  />
+  <rect width="64" height="64" rx="13" fill="#08090b" />
+  <!-- instrument registration marks: the frame, not the signal -->
+  <path d="M13 19v-5h6M51 19v-5h-6M13 45v5h6M51 45v5h-6" fill="none" stroke="#f2f2f2" stroke-opacity="0.4" stroke-width="3.2" />
+  <!-- one vermillion trace: the whole brand is this line -->
+  <path d="M8 34h11l6-14.5 8 29 6-14.5h17" fill="none" stroke="#ff4d2e" stroke-width="5.4" stroke-linecap="round" stroke-linejoin="round" />
 </svg>

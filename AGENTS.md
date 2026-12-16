@@ -9,6 +9,13 @@ Inherits all global rules from `~/.config/opencode/AGENTS.md`.
 - **Structure:** `api/` (Node/Express), `web/` (React 19 + Vite, prerendered at build), `docker-compose.yml`, `Dockerfile`, `deploy/`.
 - `SECURITY-NOTES.local.md` is machine-local - do not commit it, do not quote it in chat.
 
+## Style
+
+`docs/STYLE.md` is the visual contract for this project **and the default for every other project
+of mine**: instrument over page, one vermilion accent used only for state, hairlines instead of
+shadows, square corners, mono micro labels that carry meaning, two motion curves, real captures or
+nothing at all. Read it before writing a component. Do not invent a second visual language here.
+
 ## Stack
 
 React 19 + TypeScript + Vite, hand-written CSS tokens, and a 2D canvas signal engine
@@ -37,6 +44,8 @@ Express API + MongoDB. Deployed with Docker Compose (`landing-dev` project, port
   has no capture, the case hero renders the `chain` plate of its data path.
 - Icons are rasterised from `web/public/favicon.svg` and `icon-maskable.svg` with `rsvg-convert`
   (`-w 32/180/192/512`). Change the SVG, then regenerate every PNG - do not edit a PNG by hand.
+  The mark is a near-black rounded square, faint registration marks and one vermilion trace. It
+  carries no letterform - not the omega glyph, not an initial.
 - `0mega.pp.ua` and the other server projects are out of scope for this directory.
 
 ## Open findings

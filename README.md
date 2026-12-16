@@ -48,8 +48,9 @@ The instrument chrome is real, not decorative:
   only on fine pointers, native cursor preserved for inputs.
 - **Case film** - the case study is a horizontal strip driven by vertical scroll, with a real HUD
   scrubber and frame numbers; below 860px or under reduced motion it becomes a plain vertical read.
-- **Mark** - one vermilion omega trace on near-black (`web/public/favicon.svg`), rasterised with
-  `rsvg-convert` into the 32 px favicon, the 180 px touch icon, the PWA icons and a maskable variant.
+- **Mark** - one vermilion trace inside faint registration marks on near-black
+  (`web/public/favicon.svg`), rasterised with `rsvg-convert` into the 32 px favicon, the 180 px
+  touch icon, the PWA icons and a maskable variant. No letterform in the mark.
 
 Case study pages (`/work/:id`) - dedicated routes for each project:
 - **EdgeProxy** - Go data plane, custom binary tunnel protocol, ACME, Node.js control plane + React dashboard
