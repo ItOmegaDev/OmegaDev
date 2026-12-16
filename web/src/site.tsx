@@ -418,7 +418,15 @@ export function SiteHeader() {
               onClick={openPalette}
               aria-label={lang === 'uk' ? 'Відкрити командний рядок' : 'Open command palette'}
             >
-              <span aria-hidden="true">⌘</span>K
+              <span className="bezel-key-mod" aria-hidden="true">
+                ⌘
+              </span>
+              <span className="bezel-key-mod bezel-key-mod--touch" aria-hidden="true">
+                ⌕
+              </span>
+              <span className="bezel-key-k" aria-hidden="true">
+                K
+              </span>
             </button>
             <button
               type="button"

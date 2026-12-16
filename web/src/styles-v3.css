@@ -226,6 +226,10 @@ main {
   color: var(--signal);
 }
 
+.bezel-key span.bezel-key-mod--touch {
+  display: none;
+}
+
 .bezel-tape {
   display: flex;
   align-items: stretch;
@@ -1876,8 +1880,14 @@ html.probe-on textarea {
     display: inline-flex;
   }
 
-  .bezel-key {
+  .bezel-key-mod,
+  .bezel-key-k {
     display: none;
+  }
+
+  .bezel-key span.bezel-key-mod--touch {
+    display: inline;
+    color: var(--text);
   }
 
   .bezel-tape-cell:nth-child(2),
