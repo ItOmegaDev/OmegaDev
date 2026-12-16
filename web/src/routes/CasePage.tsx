@@ -135,7 +135,8 @@ function Film({ project, study, gallery, lang, reduced, frame, onFrame, onOpen }
   const counterRef = useRef<HTMLSpanElement | null>(null);
   const flat = useRef(false);
 
-  const frames = 4 + gallery.length + 1;
+  const details = study.details;
+  const frames = 4 + details.length + gallery.length + 1;
   const currentIndex = projects.findIndex((item) => item.id === project.id);
   const nextProject = projects[(currentIndex + 1) % projects.length];
   const heroImage = project.images[0];
@@ -286,8 +287,25 @@ function Film({ project, study, gallery, lang, reduced, frame, onFrame, onOpen }
             ) : null}
           </div>
 
-          <figure className="film-head-media">
-            {heroImage ? <img src={heroImage} alt={project.name} loading="eager" fetchPriority="high" /> : null}
+          <figure className={`film-head-media${heroImage ? '' : ' film-head-media--plate'}`}>
+            {heroImage ? (
+              <img src={heroImage} alt={project.name} loading="eager" fetchPriority="high" />
+            ) : (
+              <div className="plate-chain">
+                <div className="plate-head">
+                  <span className="plate-fig mono">FIG. {project.index}</span>
+                  <span className="plate-cap mono">DATA PATH</span>
+                </div>
+                <ol className="plate-chain-list">
+                  {(project.chain ?? []).map((step, index) => (
+                    <li key={step} className="plate-chain-row">
+                      <span className="mono plate-chain-idx">{String(index + 1).padStart(2, '0')}</span>
+                      <span className="plate-chain-step mono">{step}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            )}
             <figcaption className="mono">
               FIG. {project.index} / {project.name.toUpperCase()}
             </figcaption>
@@ -347,12 +365,49 @@ function Film({ project, study, gallery, lang, reduced, frame, onFrame, onOpen }
               </article>
             ))}
 
+            {details.map((detail, index) => {
+              const code = String(panels.length + index + 1).padStart(2, '0');
+              const frameIndex = panels.length + index;
+              return (
+                <article
+                  className="film-frame film-frame--detail"
+                  key={detail.title.en}
+                  id={`frame-${frameIndex}`}
+                  data-frame={frameIndex}
+                >
+                  <div className="frame-head mono">
+                    <span>{code}</span>
+                    <span>{detail.title[lang]}</span>
+                  </div>
+                  <h2 className="frame-title">
+                    <T value={detail.title} />
+                  </h2>
+                  <p className="frame-body">
+                    <T value={detail.body} />
+                  </p>
+                  <dl className="frame-rows">
+                    {detail.rows.map((row) => (
+                      <div key={row.key} className="frame-row">
+                        <dt className="mono">{row.key}</dt>
+                        <dd>
+                          <T value={row.value} />
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                  <span className="frame-num mono" aria-hidden="true">
+                    {code}
+                  </span>
+                </article>
+              );
+            })}
+
             {gallery.map((image, index) => (
               <figure
                 className="film-frame film-frame--image"
                 key={image.src}
-                id={`frame-${panels.length + index}`}
-                data-frame={panels.length + index}
+                id={`frame-${panels.length + details.length + index}`}
+                data-frame={panels.length + details.length + index}
               >
                 <button
                   type="button"
@@ -364,7 +419,7 @@ function Film({ project, study, gallery, lang, reduced, frame, onFrame, onOpen }
                   <img src={image.src} alt={image.alt[lang] || image.alt.uk} loading="lazy" draggable={false} />
                 </button>
                 <figcaption className="mono frame-caption">
-                  {String(panels.length + index + 1).padStart(2, '0')} /{' '}
+                  {String(panels.length + details.length + index + 1).padStart(2, '0')} /{' '}
                   {image.alt[lang] || image.alt.uk}
                 </figcaption>
               </figure>

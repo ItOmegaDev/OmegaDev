@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Omega">
+  <rect width="64" height="64" fill="#08090b" />
+  <path
+    d="M17 43.5H23.5V35.4a8.5 8.5 0 0 1 17 0v8.1H46"
+    fill="none"
+    stroke="#ff4d2e"
+    stroke-width="4.4"
+    stroke-linecap="butt"
+    stroke-linejoin="miter"
+  />
+</svg>

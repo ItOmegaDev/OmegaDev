@@ -32,6 +32,11 @@ Express API + MongoDB. Deployed with Docker Compose (`landing-dev` project, port
   do not reintroduce a WebGL dependency for the background.
 - `html, body` use `overflow-x: clip`, not `hidden` - `hidden` turns them into scroll containers and
   silently kills `position: sticky`, which the case film strip depends on.
+- `CaseStudy.gallery` holds **real captures only**. Never add a generated or hand-drawn mock of UI
+  that does not exist; put sourced technical content in `CaseStudy.details` instead. When a project
+  has no capture, the case hero renders the `chain` plate of its data path.
+- Icons are rasterised from `web/public/favicon.svg` and `icon-maskable.svg` with `rsvg-convert`
+  (`-w 32/180/192/512`). Change the SVG, then regenerate every PNG - do not edit a PNG by hand.
 - `0mega.pp.ua` and the other server projects are out of scope for this directory.
 
 ## Open findings

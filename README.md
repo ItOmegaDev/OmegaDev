@@ -24,7 +24,7 @@ that reports what you are looking at.
 | Section | What lives there |
 | --- | --- |
 | CH.00 Signal | hero headline whose letters ride the same `wave()` that draws the trace |
-| CH.01 Systems | four records, hover preview pinned to the pointer, case study links |
+| CH.01 Systems | four records, hover preview pinned to the pointer (a capture or the data path), case study links |
 | CH.02 Topology | interactive logical diagram: Internet → EdgeProxy → Services → Data → Monitoring |
 | CH.03 Tooling | capability ledger with a scrolling keyword tape |
 | CH.04 Offer | four transparent price cards, inclusions, delivery windows |
@@ -48,12 +48,23 @@ The instrument chrome is real, not decorative:
   only on fine pointers, native cursor preserved for inputs.
 - **Case film** - the case study is a horizontal strip driven by vertical scroll, with a real HUD
   scrubber and frame numbers; below 860px or under reduced motion it becomes a plain vertical read.
+- **Mark** - one vermilion omega trace on near-black (`web/public/favicon.svg`), rasterised with
+  `rsvg-convert` into the 32 px favicon, the 180 px touch icon, the PWA icons and a maskable variant.
 
 Case study pages (`/work/:id`) - dedicated routes for each project:
 - **EdgeProxy** - Go data plane, custom binary tunnel protocol, ACME, Node.js control plane + React dashboard
 - **DiscordAuth** - Velocity/Paper plugin, Discord verification + BCrypt, IP-bound sessions, PlaceholderAPI
 - **AdminMC** - role-based permissions, command blocking, timed bans, vanish, audit log
 - **OmegaMC** - Velocity + Purpur network, Geyser/Floodgate cross-platform, daily operations
+
+Each case is four narrative frames (brief, problem, approach, result) plus four technical frames
+that go one level deeper - tunnel framing, auth path, permission model, failure behaviour - written
+from the source, not invented for a screenshot.
+
+There is exactly one real capture in the repository: the EdgeProxy dashboard. The other cases ship
+no mock images at all. Where a project has no capture, the hero figure becomes a structural plate
+of its data path (`INTERNET -> gateway -> tunnel -> agent -> service`) instead of a drawing of UI
+that does not exist. That is a deliberate rule: an instrument does not fake its own readings.
 
 Case pages keep the lightbox, keyboard frame navigation and focus handling; tabbing into an
 off-screen frame scrolls the strip to it.
@@ -264,7 +275,8 @@ ssh -p 5555 omega@k.ipit.ooo 'docker exec landing-dev-db mongodump --db landing 
 - [x] Production deployment to `dev.0mega.pp.ua` with CSP `script-src 'self'`
 - [ ] `og:image` generated at build time instead of reusing the avatar
 - [ ] Real observability data behind the Monitoring node, only if a safe public endpoint exists
-- [ ] Replace placeholder images in `web/public/work/<id>/` with real screenshots
+- [x] Real capture where one exists (EdgeProxy dashboard); placeholder screenshots deleted
+- [ ] Capture the remaining three projects as they gain a browser-facing panel
 
 ## License
 

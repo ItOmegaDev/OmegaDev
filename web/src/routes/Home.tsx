@@ -261,11 +261,23 @@ function Health({
 
 /* Page --------------------------------------------------------------------- */
 
+/** Hover preview: a real capture when one exists, the data path otherwise. */
+type Peek =
+  | { kind: 'shot'; src: string }
+  | { kind: 'path'; steps: string[] };
+
+function peekFor(project: (typeof projects)[number]): Peek | null {
+  const shot = project.images[0];
+  if (shot) return { kind: 'shot', src: shot };
+  if (project.chain && project.chain.length > 0) return { kind: 'path', steps: project.chain };
+  return null;
+}
+
 export default function Home() {
   const { lang } = useSite();
   const [activeNode, setActiveNode] = useState('edge');
   const clock = useClock();
-  const [peek, setPeek] = useState<string | null>(null);
+  const [peek, setPeek] = useState<Peek | null>(null);
   const peekRef = useRef<HTMLDivElement | null>(null);
   const [health, setHealth] = useState<{
     status: 'checking' | 'ok' | 'down';
@@ -432,9 +444,9 @@ export default function Home() {
               href={`/work/${project.id}`}
               data-reveal
               data-cursor="INSPECT"
-              onPointerEnter={() => setPeek(project.images[0] ?? null)}
+              onPointerEnter={() => setPeek(peekFor(project))}
               onPointerLeave={() => setPeek(null)}
-              onFocus={() => setPeek(project.images[0] ?? null)}
+              onFocus={() => setPeek(peekFor(project))}
               onBlur={() => setPeek(null)}
             >
               <span className="record-idx mono">{project.index}</span>
@@ -464,8 +476,25 @@ export default function Home() {
           <span>HOVER TO PREVIEW · CLICK TO INSPECT</span>
         </div>
 
-        <div className={`record-peek${peek ? ' is-live' : ''}`} ref={peekRef} aria-hidden="true">
-          {peek ? <img src={peek} alt="" loading="lazy" /> : null}
+        <div
+          className={`record-peek${peek ? ' is-live' : ''}${peek?.kind === 'path' ? ' record-peek--path' : ''}`}
+          ref={peekRef}
+          aria-hidden="true"
+        >
+          {peek?.kind === 'shot' ? <img src={peek.src} alt="" loading="lazy" /> : null}
+          {peek?.kind === 'path' ? (
+            <div className="peek-path">
+              <span className="mono peek-cap">DATA PATH</span>
+              <ol className="peek-steps">
+                {peek.steps.map((step, index) => (
+                  <li key={step}>
+                    <span className="mono peek-idx">{String(index + 1).padStart(2, '0')}</span>
+                    <span className="mono peek-step">{step}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          ) : null}
         </div>
       </section>
 

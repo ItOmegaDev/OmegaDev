@@ -13,7 +13,10 @@ export type Project = {
   stack: string[];
   url?: string;
   visual: 'monolith' | 'protocol' | 'ledger' | 'network';
+  /** Real captures only. Empty means the case shows a structural plate instead. */
   images: string[];
+  /** Data path through the system, drawn as a plate when there is no capture. */
+  chain?: string[];
 };
 
 export type InfraNode = {
@@ -43,13 +46,24 @@ export type Service = {
   monthly?: boolean;
 };
 
+export type CaseRow = { key: string; value: Localized };
+
+/** A deep technical frame of a case film strip. No screenshots are invented. */
+export type CaseDetail = {
+  title: Localized;
+  body: Localized;
+  rows: CaseRow[];
+};
+
 export type CaseStudy = {
   id: string;
   problem: Localized;
   approach: Localized;
   result: Localized;
   metrics: { label: Localized; value: string }[];
+  /** Only real captures live here; entries without a src are skipped. */
   gallery: { src: string; alt: Localized }[];
+  details: CaseDetail[];
 };
 
 export const brand = profile.brand;
@@ -144,13 +158,8 @@ export const projects: Project[] = [
     stack: ['Go', 'Node.js', 'React', 'Firestore', 'Docker'],
     url: 'https://github.com/ItOmegaDev/OmegaProxy',
     visual: 'monolith',
-    images: [
-      '/work/omegaproxy/hero.svg',
-      '/work/omegaproxy/gallery-1.svg',
-      '/work/omegaproxy/gallery-2.svg',
-      '/work/omegaproxy/gallery-3.svg',
-      '/work/omegaproxy/gallery-4.svg',
-    ],
+    images: ['/work/omegaproxy/dashboard.png'],
+    chain: ['INTERNET', 'GO GATEWAY :443', 'TUNNEL :4242', 'AGENT', 'LOCAL SERVICE'],
   },
   {
     id: 'discordauth',
@@ -169,13 +178,8 @@ export const projects: Project[] = [
     stack: ['Java 25', 'Velocity', 'JDA', 'BCrypt', 'PlaceholderAPI'],
     url: 'https://github.com/ItOmegaDev/DiscordAuth',
     visual: 'protocol',
-    images: [
-      '/work/discordauth/hero.svg',
-      '/work/discordauth/gallery-1.svg',
-      '/work/discordauth/gallery-2.svg',
-      '/work/discordauth/gallery-3.svg',
-      '/work/discordauth/gallery-4.svg',
-    ],
+    images: [],
+    chain: ['JOIN', 'LIMBO', 'DISCORD /verify', 'PASSWORD', 'WORLD'],
   },
   {
     id: 'adminmc',
@@ -194,13 +198,8 @@ export const projects: Project[] = [
     stack: ['Java', 'Paper/Purpur', 'YAML'],
     url: 'https://github.com/ItOmegaDev/AdminMC',
     visual: 'ledger',
-    images: [
-      '/work/adminmc/hero.svg',
-      '/work/adminmc/gallery-1.svg',
-      '/work/adminmc/gallery-2.svg',
-      '/work/adminmc/gallery-3.svg',
-      '/work/adminmc/gallery-4.svg',
-    ],
+    images: [],
+    chain: ['PLAYER', 'ROLE by UUID', 'COMMAND GATE', 'AUDIT LOG'],
   },
   {
     id: 'omegamc',
@@ -219,13 +218,8 @@ export const projects: Project[] = [
     stack: ['Velocity', 'Purpur', 'Geyser', 'Docker', 'Linux'],
     url: 'https://github.com/ItOmegaDev/OmegaMC',
     visual: 'network',
-    images: [
-      '/work/omegamc/hero.svg',
-      '/work/omegamc/gallery-1.svg',
-      '/work/omegamc/gallery-2.svg',
-      '/work/omegamc/gallery-3.svg',
-      '/work/omegamc/gallery-4.svg',
-    ],
+    images: [],
+    chain: ['CLIENT', 'VELOCITY', 'GEYSER / FLOODGATE', 'PURPUR BACKENDS'],
   },
 ];
 
@@ -556,11 +550,64 @@ export const caseStudies: Record<string, CaseStudy> = {
       { label: { uk: 'Latency overhead', en: 'Latency overhead' }, value: '<1ms' },
     ],
     gallery: [
-      { src: '/work/omegaproxy/hero.svg', alt: { uk: 'EdgeProxy dashboard - тунелі та сертифікати', en: 'EdgeProxy dashboard - tunnels and certificates' } },
-      { src: '/work/omegaproxy/gallery-1.svg', alt: { uk: 'Control plane - телеметрія тунелів', en: 'Control plane - tunnel telemetry' } },
-      { src: '/work/omegaproxy/gallery-2.svg', alt: { uk: 'CLI агент - підключення тунелю', en: 'CLI agent - tunnel connection' } },
-      { src: '/work/omegaproxy/gallery-3.svg', alt: { uk: 'ACME сертифікати - автоматична видача', en: 'ACME certificates - automated issuance' } },
-      { src: '/work/omegaproxy/gallery-4.svg', alt: { uk: 'Rate limiting - per-IP правила', en: 'Rate limiting - per-IP rules' } },
+      {
+        src: '/work/omegaproxy/dashboard.png',
+        alt: { uk: 'Дашборд EdgeProxy - вузол, тунель, RPS, затримка p50/p95/p99', en: 'EdgeProxy dashboard - node, tunnel, RPS, p50/p95/p99 latency' },
+      },
+    ],
+    details: [
+      {
+        title: { uk: 'Дріт тунелю', en: 'Tunnel wire' },
+        body: {
+          uk: 'Тунель - один TCP-стрім із власним кадруванням: тип кадру (SYN/DATA/FIN/PING), ідентифікатор потоку, довжина. HTTP-обгортки немає, тому один канал несе довільну кількість запитів, і кожен потік закривається окремо - повільний запит не блокує решту.',
+          en: 'The tunnel is one TCP stream with its own framing: frame type (SYN/DATA/FIN/PING), stream id, length. No HTTP wrapper, so a single channel carries any number of requests, and each stream closes on its own - a slow request does not block the others.',
+        },
+        rows: [
+          { key: 'FRAME', value: { uk: 'type + stream + len', en: 'type + stream + len' } },
+          { key: 'AUTH', value: { uk: 'токен на тунель, хеш у стані', en: 'per-tunnel token, hashed at rest' } },
+          { key: 'PORT', value: { uk: '4242, TLS опційно', en: '4242, TLS optional' } },
+          { key: 'UNKNOWN STREAM', value: { uk: 'кадр відкидається', en: 'frame dropped' } },
+        ],
+      },
+      {
+        title: { uk: 'Data plane', en: 'Data plane' },
+        body: {
+          uk: 'Go-шлюз тримає єдині публічні порти 80 і 443: маршрутизація за Host, SNI-термінація TLS, ACME для сертифікатів, per-IP token bucket. Ніякого nginx перед ним - вся логіка входу в одному процесі, без зайвого проксі-стрибка на шляху запиту.',
+          en: 'The Go gateway holds the only public ports, 80 and 443: host routing, SNI TLS termination, ACME certificates, per-IP token bucket. No nginx in front - the whole ingress lives in one process, without an extra proxy hop on the request path.',
+        },
+        rows: [
+          { key: 'INGRESS', value: { uk: '80 / 443, більше нічого', en: '80 / 443, nothing else' } },
+          { key: 'ROUTING', value: { uk: 'за Host-заголовком', en: 'by host header' } },
+          { key: 'LIMITER', value: { uk: 'token bucket на IP', en: 'token bucket per IP' } },
+          { key: 'CERTS', value: { uk: 'ACME, автоматично', en: 'ACME, automatic' } },
+        ],
+      },
+      {
+        title: { uk: 'Control plane', en: 'Control plane' },
+        body: {
+          uk: 'Node.js/Express керує життєвим циклом тунелів і токенів, збирає телеметрію та віддає дашборд. Він не проксіює трафік: зі шлюзом спілкується через приватний IPC зі спільним секретом, слухає loopback і назовні не виставлений.',
+          en: 'Node.js/Express owns the tunnel and token lifecycle, aggregates telemetry and serves the dashboard. It never proxies traffic: it talks to the gateway over private IPC with a shared secret, listens on loopback and is not exposed.',
+        },
+        rows: [
+          { key: 'LISTEN', value: { uk: '127.0.0.1:3000', en: '127.0.0.1:3000' } },
+          { key: 'IPC', value: { uk: '8081 + спільний секрет', en: '8081 + shared secret' } },
+          { key: 'STORE', value: { uk: 'Firestore через Admin SDK', en: 'Firestore via Admin SDK' } },
+          { key: 'FALLBACK', value: { uk: 'стан у пам\'яті', en: 'in-memory state' } },
+        ],
+      },
+      {
+        title: { uk: 'Поведінка при відмовах', en: 'Failure behaviour' },
+        body: {
+          uk: 'Авторизація deny by default: без валідного токена потік не реєструється взагалі. Якщо control plane впав, шлюз продовжує обслуговувати вже підключені тунелі. Якщо Firestore не налаштований - стан живе в пам\'яті, і дашборд каже про це прямо, а не вдає персистентність.',
+          en: 'Authorization is deny by default: without a valid token the stream is never registered. If the control plane dies, the gateway keeps serving tunnels that are already connected. Without Firestore, state lives in memory and the dashboard says so instead of pretending to persist.',
+        },
+        rows: [
+          { key: 'NO TOKEN', value: { uk: 'потік відхилено', en: 'stream refused' } },
+          { key: 'CONTROL DOWN', value: { uk: 'живі тунелі працюють', en: 'live tunnels keep running' } },
+          { key: 'NO STORE', value: { uk: 'у пам\'яті, позначено в UI', en: 'in-memory, flagged in UI' } },
+          { key: 'PUBLIC PORTS', value: { uk: 'тільки 80 / 443', en: '80 / 443 only' } },
+        ],
+      },
     ],
   },
   discordauth: {
@@ -584,12 +631,60 @@ export const caseStudies: Record<string, CaseStudy> = {
       { label: { uk: 'Daily players', en: 'Daily players' }, value: '100+' },
       { label: { uk: 'Unauthorized', en: 'Unauthorized' }, value: '0' },
     ],
-    gallery: [
-      { src: '/work/discordauth/hero.svg', alt: { uk: 'DiscordAuth - вікно верифікації в грі', en: 'DiscordAuth - in-game verification dialog' } },
-      { src: '/work/discordauth/gallery-1.svg', alt: { uk: 'Discord бот - підтвердження коду', en: 'Discord bot - code confirmation' } },
-      { src: '/work/discordauth/gallery-2.svg', alt: { uk: 'Paper dialog UI (1.21.6+)', en: 'Paper dialog UI (1.21.6+)' } },
-      { src: '/work/discordauth/gallery-3.svg', alt: { uk: 'TAB список - верифіковані гравці', en: 'TAB list - verified players' } },
-      { src: '/work/discordauth/gallery-4.svg', alt: { uk: 'Config YAML - rate limiting', en: 'Config YAML - rate limiting' } },
+    gallery: [],
+    details: [
+      {
+        title: { uk: 'Потік входу', en: 'Auth flow' },
+        body: {
+          uk: 'Гравець отримує код у грі, вводить /verify <code> у Discord, і акаунт зв\'язується. До цього моменту він стоїть у limbo: заморожений світ, де не можна рухатись, писати в чат або взаємодіяти зі світом - але й не можна втекти повз авторизацію.',
+          en: 'A player gets a code in game, types /verify <code> in Discord, and the account is linked. Until then the player sits in limbo: a frozen world where movement, chat and world interaction are blocked - and auth cannot be walked around.',
+        },
+        rows: [
+          { key: 'PLATFORM', value: { uk: 'Velocity + Paper/Purpur', en: 'Velocity + Paper/Purpur' } },
+          { key: 'LINK', value: { uk: 'код у грі -> /verify у Discord', en: 'in-game code -> /verify in Discord' } },
+          { key: 'HOLD', value: { uk: 'limbo, заморожений', en: 'limbo, frozen' } },
+          { key: 'ARTEFACT', value: { uk: 'один jar, платформа авто', en: 'one jar, platform auto-detect' } },
+        ],
+      },
+      {
+        title: { uk: 'Пароль', en: 'Password path' },
+        body: {
+          uk: 'BCrypt-хеш перевіряється поза головним потоком сервера, тому вхід не зупиняє тік. Успішна перевірка створює сесію, прив\'язану до IP, на 20 хвилин: повторний вхід із тієї ж адреси пароль уже не питає, а з нової - питає знову.',
+          en: 'The BCrypt hash is verified off the server main thread, so a login never stops the tick. A successful check creates an IP-bound session for 20 minutes: a reconnect from the same address skips the password, a new address does not.',
+        },
+        rows: [
+          { key: 'HASH', value: { uk: 'BCrypt, сіль на пароль', en: 'BCrypt, per-password salt' } },
+          { key: 'VERIFY', value: { uk: 'поза головним потоком', en: 'off the main thread' } },
+          { key: 'SESSION', value: { uk: 'прив\'язка до IP, 20 хв', en: 'IP-bound, 20 min' } },
+          { key: 'UI', value: { uk: 'dialog 1.21.6+ / chat fallback', en: 'dialog 1.21.6+ / chat fallback' } },
+        ],
+      },
+      {
+        title: { uk: 'Міст ідентичності', en: 'Identity bridge' },
+        body: {
+          uk: 'На Paper-бекенді той самий jar працює в bridge-режимі: не авторизує, а лише приймає ідентичність із проксі каналом discordauth:identity. Токен бота лишається на проксі - на бекендах його немає взагалі, тому компрометація бекенду не дає доступу до Discord.',
+          en: 'On a Paper backend the same jar runs in bridge mode: it does not authenticate, it only takes the identity from the proxy over the discordauth:identity channel. The bot token stays on the proxy - backends never hold it, so a compromised backend cannot reach Discord.',
+        },
+        rows: [
+          { key: 'MODE', value: { uk: 'bridge', en: 'bridge' } },
+          { key: 'CHANNEL', value: { uk: 'discordauth:identity', en: 'discordauth:identity' } },
+          { key: 'TOKEN', value: { uk: 'тільки на проксі', en: 'proxy only' } },
+          { key: 'PLACEHOLDERS', value: { uk: '%discordauth_nick%, _id, _linked%', en: '%discordauth_nick%, _id, _linked%' } },
+        ],
+      },
+      {
+        title: { uk: 'Поверхня зловживань', en: 'Abuse surface' },
+        body: {
+          uk: 'Ліміт підключень на IP відсікає флуд ще до логіну. Вхід із нової адреси надсилає гравцеві повідомлення в Discord із кнопкою "This wasn\'t me", яка блокує акаунт. Модерація - /ban, /tempban, /unban, /kick - доступна і з гри, і з Discord.',
+          en: 'A per-IP connection limit cuts flooding before login. A login from a new address sends the player a Discord message with a "This wasn\'t me" button that blocks the account. Moderation - /ban, /tempban, /unban, /kick - works from game and from Discord.',
+        },
+        rows: [
+          { key: 'RATE LIMIT', value: { uk: 'з\'єднання на IP', en: 'connections per IP' } },
+          { key: 'NEW IP', value: { uk: 'алерт у Discord + кнопка блоку', en: 'Discord alert + block button' } },
+          { key: 'MODERATION', value: { uk: '/ban /tempban /unban /kick', en: '/ban /tempban /unban /kick' } },
+          { key: 'SECRET', value: { uk: 'secrets.yml або DISCORD_TOKEN', en: 'secrets.yml or DISCORD_TOKEN' } },
+        ],
+      },
     ],
   },
   adminmc: {
@@ -613,12 +708,60 @@ export const caseStudies: Record<string, CaseStudy> = {
       { label: { uk: 'Config', en: 'Config' }, value: 'YAML hot-reload' },
       { label: { uk: 'Audit events', en: 'Audit events' }, value: 'all actions' },
     ],
-    gallery: [
-      { src: '/work/adminmc/hero.svg', alt: { uk: 'AdminMC - RBAC панель у грі', en: 'AdminMC - in-game RBAC panel' } },
-      { src: '/work/adminmc/gallery-1.svg', alt: { uk: 'Аудит-лог - історія дій', en: 'Audit log - action history' } },
-      { src: '/work/adminmc/gallery-2.svg', alt: { uk: 'Блокування команд - config', en: 'Command blocking - config' } },
-      { src: '/work/adminmc/gallery-3.svg', alt: { uk: 'Vanish режим - TAB приховування', en: 'Vanish mode - TAB hiding' } },
-      { src: '/work/adminmc/gallery-4.svg', alt: { uk: 'Бани з тривалістю - інтерфейс', en: 'Timed bans - interface' } },
+    gallery: [],
+    details: [
+      {
+        title: { uk: 'Модель дозволів', en: 'Permission model' },
+        body: {
+          uk: 'Роль зберігається за UUID, а не за ніком: зміна ніка або спуфінг нічого не дає. Ролі успадковуються лінійно - user -> staff -> owner - і кожна дія має власний вузол на кшталт survivaladmin.ban, тому "стафф" не означає "все".',
+          en: 'A role is stored by UUID, not by nickname: a name change or spoofing gains nothing. Roles inherit linearly - user -> staff -> owner - and every action has its own node such as survivaladmin.ban, so staff does not mean everything.',
+        },
+        rows: [
+          { key: 'STORAGE', value: { uk: 'UUID, не нік', en: 'UUID, not nickname' } },
+          { key: 'ROLES', value: { uk: 'user / staff / owner', en: 'user / staff / owner' } },
+          { key: 'INHERIT', value: { uk: 'лінійне спадкування', en: 'linear inheritance' } },
+          { key: 'NODES', value: { uk: 'survivaladmin.*', en: 'survivaladmin.*' } },
+        ],
+      },
+      {
+        title: { uk: 'Фільтр команд', en: 'Command gate' },
+        body: {
+          uk: 'Звичайний гравець бачить лише whitelisted команди, решта відсікається до виконання. Обхід через namespace і alias - /bukkit:plugins, /minecraft:gamemode - закритий, а заблоковані команди не з\'являються в автодоповненні, щоб не підказувати, що взагалі існує.',
+          en: 'A regular player sees only whitelisted commands; everything else is rejected before execution. Namespace and alias bypass - /bukkit:plugins, /minecraft:gamemode - is closed, and blocked commands never appear in tab completion, so the plugin does not advertise what exists.',
+        },
+        rows: [
+          { key: 'DEFAULT', value: { uk: 'whitelist', en: 'whitelist' } },
+          { key: 'BYPASS', value: { uk: 'namespace + alias закриті', en: 'namespace + alias blocked' } },
+          { key: 'TAB', value: { uk: 'фільтрується', en: 'filtered' } },
+          { key: 'CHECK', value: { uk: 'до виконання', en: 'before execution' } },
+        ],
+      },
+      {
+        title: { uk: 'Стан і стійкість до падінь', en: 'State and crash safety' },
+        body: {
+          uk: 'Ролі й конфіг пишуться атомарно: спершу тимчасовий файл, потім заміна. Якщо сервер упаде посеред запису, попередній файл лишиться цілим - краще втратити одну зміну, ніж увесь список ролей. Ніки зі staff/owner мігрують у UUID при першому вході гравця.',
+          en: 'Roles and config are written atomically: a temp file first, then a replace. If the server dies mid-write, the previous file stays intact - better to lose one change than the whole role list. Names in staff/owner migrate to UUID the first time a player joins.',
+        },
+        rows: [
+          { key: 'WRITE', value: { uk: 'temp file + replace', en: 'temp file + replace' } },
+          { key: 'FORMAT', value: { uk: 'YAML', en: 'YAML' } },
+          { key: 'MIGRATION', value: { uk: 'ніки -> UUID при вході', en: 'names -> UUID on first join' } },
+          { key: 'RELOAD', value: { uk: 'без рестарту', en: 'no restart needed' } },
+        ],
+      },
+      {
+        title: { uk: 'Аудит і покарання', en: 'Audit and moderation' },
+        body: {
+          uk: 'Кожна адмін-дія лишає рядок із часом і виконавцем - це єдине джерело правди, коли треба з\'ясувати, хто що зробив. Покарання приймають тривалість у людському форматі: 30m, 1h, 1d, permanent. Vanish ховає адміна і з TAB, і зі світу.',
+          en: 'Every admin action leaves a line with a timestamp and an actor - the only source of truth when you need to know who did what. Punishments take a human duration: 30m, 1h, 1d, permanent. Vanish hides an admin from both TAB and the world.',
+        },
+        rows: [
+          { key: 'LOG', value: { uk: 'час + виконавець + дія', en: 'timestamp + actor + action' } },
+          { key: 'BANS', value: { uk: '30m / 1h / 1d / permanent', en: '30m / 1h / 1d / permanent' } },
+          { key: 'VANISH', value: { uk: 'TAB + світ', en: 'TAB + world' } },
+          { key: 'COMMANDS', value: { uk: '15+', en: '15+' } },
+        ],
+      },
     ],
   },
   omegamc: {
@@ -642,12 +785,60 @@ export const caseStudies: Record<string, CaseStudy> = {
       { label: { uk: 'Uptime', en: 'Uptime' }, value: '99.9%' },
       { label: { uk: 'Daily players', en: 'Daily players' }, value: '100+' },
     ],
-    gallery: [
-      { src: '/work/omegamc/hero.svg', alt: { uk: 'OmegaMC - веб-панель мережі', en: 'OmegaMC - network web panel' } },
-      { src: '/work/omegamc/gallery-1.svg', alt: { uk: 'Velocity проксі - конфіг', en: 'Velocity proxy - config' } },
-      { src: '/work/omegamc/gallery-2.svg', alt: { uk: 'Geyser/Floodgate - Bedrock підключення', en: 'Geyser/Floodgate - Bedrock connection' } },
-      { src: '/work/omegamc/gallery-3.svg', alt: { uk: 'Purpur бекенд - yaml оптимізація', en: 'Purpur backend - yaml optimization' } },
-      { src: '/work/omegamc/gallery-4.svg', alt: { uk: 'Docker Compose - оркестрація', en: 'Docker Compose - orchestration' } },
+    gallery: [],
+    details: [
+      {
+        title: { uk: 'Топологія проксі', en: 'Proxy topology' },
+        body: {
+          uk: 'Velocity стоїть перед бекендами і є єдиною публічною точкою входу. Гравці ніколи не з\'єднуються з Purpur напряму: форвардинг довіряє лише проксі, тому підмінити UUID або нік у пакеті входу неможливо - бекенд просто не прийме з\'єднання не від свого проксі.',
+          en: 'Velocity sits in front of the backends and is the only public entry point. Players never connect to Purpur directly: forwarding trusts the proxy alone, so swapping a UUID or nickname in the login packet is impossible - the backend refuses connections that do not come from its proxy.',
+        },
+        rows: [
+          { key: 'ENTRY', value: { uk: 'тільки Velocity', en: 'Velocity only' } },
+          { key: 'BACKENDS', value: { uk: 'Purpur, приватні порти', en: 'Purpur, private ports' } },
+          { key: 'FORWARDING', value: { uk: 'довіра лише проксі', en: 'proxy-only trust' } },
+          { key: 'LINKS', value: { uk: 'lobby / survival', en: 'lobby / survival' } },
+        ],
+      },
+      {
+        title: { uk: 'Крос-платформа', en: 'Cross-play' },
+        body: {
+          uk: 'Geyser перекладає Bedrock-протокол у Java, Floodgate видає Bedrock-гравцям ідентичність без Java-акаунта. Обидві платформи грають в одному світі під тими самими правилами й проходять той самий шлях авторизації - окремої "спрощеної" гілки для Bedrock немає.',
+          en: 'Geyser translates the Bedrock protocol into Java, Floodgate gives Bedrock players an identity without a Java account. Both platforms play in the same world under the same rules and walk the same auth path - there is no simplified side door for Bedrock.',
+        },
+        rows: [
+          { key: 'BEDROCK', value: { uk: 'Geyser + Floodgate', en: 'Geyser + Floodgate' } },
+          { key: 'WORLD', value: { uk: 'спільний, один набір правил', en: 'shared, one ruleset' } },
+          { key: 'AUTH', value: { uk: 'той самий DiscordAuth', en: 'the same DiscordAuth path' } },
+          { key: 'VERSIONS', value: { uk: 'ViaVersion міст', en: 'ViaVersion bridge' } },
+        ],
+      },
+      {
+        title: { uk: 'Середовище виконання', en: 'Runtime' },
+        body: {
+          uk: 'Бекенди на Purpur із відредагованими yaml: дальність симуляції, спавн-ліміти, view-distance. Кожен сервіс у Docker з healthcheck і авто-рестартом, тому завислий бекенд не тягне за собою всю мережу - проксі просто перестає надсилати туди гравців.',
+          en: 'Backends run Purpur with tuned yaml: simulation distance, spawn limits, view distance. Every service lives in Docker with a healthcheck and auto-restart, so one stuck backend does not drag the network down - the proxy simply stops sending players there.',
+        },
+        rows: [
+          { key: 'BACKEND', value: { uk: 'Purpur', en: 'Purpur' } },
+          { key: 'ISOLATION', value: { uk: 'Docker, сервіс на контейнер', en: 'Docker, one service per container' } },
+          { key: 'HEALTH', value: { uk: 'healthcheck + авто-рестарт', en: 'healthcheck + auto-restart' } },
+          { key: 'TUNING', value: { uk: 'view-distance, спавн-ліміти', en: 'view distance, spawn limits' } },
+        ],
+      },
+      {
+        title: { uk: 'Експлуатація', en: 'Operations' },
+        body: {
+          uk: 'Щоденні бекапи світів, оновлення плагінів у заплановані вікна, централізовані логи. Адмін-панель стоїть за edge і не має власного публічного порту: назовні відкритий лише проксі, усе інше - внутрішня мережа.',
+          en: 'Daily world backups, plugin updates inside planned windows, centralised logs. The admin panel sits behind the edge and has no public port of its own: only the proxy is reachable from outside, everything else stays on the internal network.',
+        },
+        rows: [
+          { key: 'BACKUPS', value: { uk: 'світи, щодня', en: 'worlds, daily' } },
+          { key: 'UPDATES', value: { uk: 'вікна обслуговування', en: 'maintenance windows' } },
+          { key: 'LOGS', value: { uk: 'централізовані', en: 'centralised' } },
+          { key: 'PANEL', value: { uk: 'за edge, loopback', en: 'behind edge, loopback' } },
+        ],
+      },
     ],
   },
 };
