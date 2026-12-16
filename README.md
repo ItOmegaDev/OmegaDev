@@ -11,44 +11,59 @@ Backend systems in Go and Node.js, interfaces in React, and the servers that kee
 
 </div>
 
-![Omega landing, dark theme](docs/screenshots/home-dark.png)
+![Omega landing, dark theme](docs/screenshots/home-desktop.png)
 
 ---
 
 ## What it is
 
-A multi-page editorial portfolio built around one idea: show the systems, not a list of logos.
+A multi-page portfolio built as a measuring instrument, not a page. The whole site is one
+oscilloscope: a live waveform on the ground, seven channels for the sections, and a readout bezel
+that reports what you are looking at.
 
 | Section | What lives there |
 | --- | --- |
-| Hero | positioning, availability, one WebGL composition (signal form) |
-| Manifesto | engineering philosophy + system facts |
-| Selected projects | four editorial blocks with SVG diagrams + photo previews, hover zoom, case study links |
-| Infrastructure | interactive logical diagram: Internet → EdgeProxy → Services → Data → Monitoring |
-| Services + Pricing | 4 transparent cards with hover lift, inclusions list, transparent pricing |
-| CV | timeline with stagger reveal, stack cloud, fact counters |
-| About | engineering approach and working principles, track record |
-| Contact | direct links and the closing call to action |
+| CH.00 Signal | hero headline whose letters ride the same `wave()` that draws the trace |
+| CH.01 Systems | four records, hover preview pinned to the pointer, case study links |
+| CH.02 Topology | interactive logical diagram: Internet → EdgeProxy → Services → Data → Monitoring |
+| CH.03 Tooling | capability ledger with a scrolling keyword tape |
+| CH.04 Offer | four transparent price cards, inclusions, delivery windows |
+| CH.05 Operator | statement, principles, track record |
+| CH.06 Record | CV timeline, dossier column, stack cloud |
+| CH.07 Uplink | direct links and the closing call to action |
 
-Case study pages (`/work/:id`) — dedicated routes for each project:
-- **EdgeProxy** — Go data plane, custom binary tunnel protocol, ACME, Node.js control plane + React dashboard
-- **DiscordAuth** — Velocity/Paper plugin, Discord verification + BCrypt, IP-bound sessions, PlaceholderAPI
-- **AdminMC** — role-based permissions, command blocking, timed bans, vanish, audit log
-- **OmegaMC** — Velocity + Purpur network, Geyser/Floodgate cross-platform, daily operations
+The instrument chrome is real, not decorative:
 
-Drag-swipe gallery with 1:1 finger tracking, keyboard navigation, lightbox, focus-trap.
-Interactive 3D background: pointer parallax, scroll twist/dolly, contact ripple, 60fps cap.
+- **Signal engine** (`src/signal/engine.ts`) - one mutable store, one `wave()` function shared by the
+  canvas and the headline letters. Each section has a waveform mode (trace count, amplitude,
+  frequency, speed, skew, harmonic); changing section lerps between shapes instead of cutting.
+- **Scope** (`SignalCanvas.tsx`) - 2D canvas, stacked traces, trigger sweep on channel change, reacts
+  to pointer position and scroll velocity, DPR capped at 1.5, pauses on a hidden tab, one static frame
+  under `prefers-reduced-motion`.
+- **Bezel + channel rail** - fixed header with `CH.xx / NAME`, a tape of live readouts (traces, amp,
+  frequency, scan progress), and a seven-channel rail with an active tick.
+- **Command palette** - `⌘K` / `Ctrl+K` over every channel, case and contact; fuzzy filter, arrow keys,
+  focus trap, `role="dialog"`. The whole site is reachable without a mouse.
+- **Probe cursor** (`Cursor.tsx`) - crosshair with live coordinates and a `data-cursor` label, lerped,
+  only on fine pointers, native cursor preserved for inputs.
+- **Case film** - the case study is a horizontal strip driven by vertical scroll, with a real HUD
+  scrubber and frame numbers; below 860px or under reduced motion it becomes a plain vertical read.
 
-Both languages (UK / EN) rendered into HTML, resolved by CSS via `html[data-lang]`.
-Theme + language persist in `localStorage`; theme transition via View Transitions API (circle wipe),
-colour-fade fallback, instant swap under `prefers-reduced-motion`.
+Case study pages (`/work/:id`) - dedicated routes for each project:
+- **EdgeProxy** - Go data plane, custom binary tunnel protocol, ACME, Node.js control plane + React dashboard
+- **DiscordAuth** - Velocity/Paper plugin, Discord verification + BCrypt, IP-bound sessions, PlaceholderAPI
+- **AdminMC** - role-based permissions, command blocking, timed bans, vanish, audit log
+- **OmegaMC** - Velocity + Purpur network, Geyser/Floodgate cross-platform, daily operations
+
+Case pages keep the lightbox, keyboard frame navigation and focus handling; tabbing into an
+off-screen frame scrolls the strip to it.
 
 ## Screens
 
 <table>
   <tr>
     <td><img src="docs/screenshots/home-light.png" alt="Light theme" /></td>
-    <td><img src="docs/screenshots/mobile-dark.png" alt="Mobile, dark theme" width="240" /></td>
+    <td><img src="docs/screenshots/home-mobile.png" alt="Mobile, dark theme" width="240" /></td>
   </tr>
   <tr>
     <td align="center"><em>Light theme</em></td>
@@ -56,12 +71,13 @@ colour-fade fallback, instant swap under `prefers-reduced-motion`.
   </tr>
 </table>
 
-![Selected projects](docs/screenshots/projects-dark.png)
-![Interactive infrastructure diagram](docs/screenshots/infrastructure-dark.png)
-![Services + Pricing](docs/screenshots/services-dark.png)
-![CV timeline](docs/screenshots/cv-dark.png)
-![About & Track record](docs/screenshots/about-dark.png)
-![Contact](docs/screenshots/contact-dark.png)
+![Selected systems](docs/screenshots/work-desktop.png)
+![Interactive infrastructure diagram](docs/screenshots/infrastructure-desktop.png)
+![Services + Pricing](docs/screenshots/services-desktop.png)
+![CV timeline](docs/screenshots/cv-desktop.png)
+![About & Track record](docs/screenshots/about-desktop.png)
+![Contact](docs/screenshots/contact-desktop.png)
+![Command palette](docs/screenshots/palette-desktop.png)
 
 **Case study pages (desktop + mobile):**
 - EdgeProxy: `docs/screenshots/omegaproxy-desktop.png`, `docs/screenshots/omegaproxy-mobile.png`
@@ -77,18 +93,18 @@ colour-fade fallback, instant swap under `prefers-reduced-motion`.
 | --- | --- |
 | Frontend | React 19, TypeScript, Vite 6 |
 | Rendering | Build-time prerender (`react-dom/server` + esbuild) injected into `index.html` |
-| 3D | `three` - one raw WebGL renderer in a lazy-loaded chunk |
+| Signal | 2D canvas (no WebGL, no `three`) + one shared `wave()` in TypeScript |
 | Styling | Hand-written CSS with custom properties (dark + light tokens) |
-| Motion | CSS transitions and keyframes, View Transitions for theme and language |
+| Motion | CSS transitions and keyframes, rAF loops, View Transitions for theme and language |
 | Fonts | Geist Sans + Geist Mono via `@fontsource`, self-hosted |
 | Backend | Node.js 22, Express 4, Mongoose 8 |
 | Database | MongoDB 7 (container, no published ports) |
 | Proxy | Caddy 2 - Let's Encrypt TLS, HSTS, CSP |
 | Deploy | Docker Compose on Ubuntu 24.04 |
 
-Page weight: home **~64 KB** prerendered HTML (**~13.2 KB** gzipped), case page **~18 KB**
-(**~4.2 KB** gzipped), **~121 KB** gzipped app JS, **~120 KB** gzipped lazy 3D chunk,
-**~10 KB** gzipped CSS. There is no CDN and the page makes no third-party requests at runtime.
+Page weight: home **~66 KB** prerendered HTML (**~13.1 KB** gzipped), case page **~25 KB**
+(**~5.2 KB** gzipped), **~125 KB** gzipped app JS (one chunk, no lazy 3D payload),
+**~14 KB** gzipped CSS. There is no CDN and the page makes no third-party requests at runtime.
 
 `web/vite.config.ts` sets `assetsInlineLimit: 0` on purpose: the edge CSP allows `font-src 'self'`
 only, so font subsets must stay as files rather than `data:` URIs.
@@ -99,19 +115,23 @@ only, so font subsets must stay as files rather than `data:` URIs.
 
 ```
 web/
-  src/site.tsx           theme/lang context, header, footer, scene stage, reveal hook
+  src/site.tsx           theme/lang context, bezel header, channel rail, footer, scroll reader
   src/router.tsx         react-router v7 route tree (layout + index + work/:id + *)
   src/routes/
-    RootLayout.tsx       shared chrome around <Outlet/>: header, footer, 3D stage
-    Home.tsx             hero, manifesto, projects, infrastructure, services, CV, contact
-    CasePage.tsx         full case study: hero, sections, drag gallery, lightbox, next case
-    NotFound.tsx         prerendered 404 page
+    RootLayout.tsx       shared chrome around <Outlet/>: scope, cursor, palette, bezel, footer
+    Home.tsx             wave headline, manifesto, records, topology, ledger, services, CV, contact
+    CasePage.tsx         horizontal film strip, HUD scrubber, lightbox, next case
+    NotFound.tsx         prerendered 404 page ("no carrier")
+  src/signal/engine.ts   channel modes, shared wave(), mutable store
+  src/signal/SignalCanvas.tsx  the scope: stacked traces, trigger sweep, reduced-motion frame
+  src/signal/Cursor.tsx  probe cursor with coordinates and labels
+  src/signal/Palette.tsx ⌘K command surface over channels, cases and contacts
   src/content.ts         all copy and project/infra data, typed
   src/components/T.tsx   renders both languages, CSS picks one
-  src/Scene.tsx          one Three.js canvas - the line-woven signal form
   src/entry-server.tsx   renderToPipeableStream entry, same tree as the router
   scripts/prerender.mjs  bundles the SSR entry, renders every route, writes per-route meta
-  src/styles.css         design tokens, layout, responsive rules, reduced motion
+  src/styles.css         design tokens, section layout, responsive rules
+  src/styles-v3.css      instrument layer: bezel, rail, probe, palette, film, chapter headers
   public/theme-init.js   restores theme/lang before first paint (external, CSP-safe)
   public/                avatar, brand icon set, manifest, work/<id>/ diagrams
 api/
@@ -143,13 +163,14 @@ How the pieces behave:
   JSON copy; the database stays the runtime source of truth through `/api/profile`.
 - **The database is optional.** If Mongo is down the API still serves the bundled file and the site
   never throws a 500 at the visitor.
-- **The scene is built once.** A theme switch retargets the palette with an eased lerp, so geometry
-  and particles are never rebuilt. The hero object is a ruled surface: two crossing families of
-  straight metal lines between three rings, twisted into an hourglass. There are no shaded faces to
-  go plastic, and twisting the rings morphs the whole surface on scroll. The composition has two
-  acts: it holds the hero (pointer tilt, scroll twist and dolly), fades out while the dense editorial
-  sections are read, and returns smaller for the contact. It renders a single static frame under
-  `prefers-reduced-motion`, pauses while the tab is hidden, and caps device pixel ratio at 1.5.
+- **Scrolling never re-renders React.** One passive scroll listener writes `signal.scrollY`,
+  `velocity` and `progress` into the mutable store and drives the bezel readouts through refs.
+  Sections carry `data-channel`; an IntersectionObserver with a `-45%` root margin decides which
+  channel owns the waveform. The letters of the hero call the same `wave()` as the canvas, so the
+  type and the trace are literally the same signal.
+- **Sticky depends on `overflow-x: clip`.** `overflow-x: hidden` on `html`/`body` turns them into
+  scroll containers and silently kills `position: sticky`, which the case film needs. The v3 layer
+  uses `clip` for that reason - do not switch it back.
 
 ---
 
@@ -230,13 +251,14 @@ ssh -p 5555 omega@k.ipit.ooo 'docker exec landing-dev-db mongodump --db landing 
 
 ## Roadmap
 
+- [x] SIGNAL v3: oscilloscope ground, wave headline, channel rail, ⌘K palette, probe cursor
+- [x] Case studies as horizontal scroll-driven film strips
 - [x] Editorial redesign: hero, selected projects, interactive infrastructure
 - [x] Build-time prerender for SEO without weakening the CSP
 - [x] Dark / light theme and UK / EN with animated transitions
-- [x] Reduced-motion fallbacks for the scene and all transitions
+- [x] Reduced-motion fallbacks for the scope, the film strip and all transitions
 - [x] Dedicated case study pages (`/work/omegaproxy`, `/work/discordauth`, `/work/adminmc`, `/work/omegamc`)
 - [x] Drag-swipe gallery with 1:1 finger tracking, keyboard, lightbox
-- [x] Interactive 3D background (pointer parallax, scroll twist, contact ripple)
 - [x] Services + Pricing with transparent cards
 - [x] CV with timeline stagger reveal
 - [x] Production deployment to `dev.0mega.pp.ua` with CSP `script-src 'self'`

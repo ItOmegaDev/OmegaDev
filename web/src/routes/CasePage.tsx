@@ -3,8 +3,8 @@ import {
   useEffect,
   useRef,
   useState,
+  type FocusEvent as ReactFocusEvent,
   type KeyboardEvent as ReactKeyboardEvent,
-  type PointerEvent as ReactPointerEvent,
 } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { T } from '../components/T';
@@ -19,9 +19,6 @@ import {
   type Project,
 } from '../content';
 
-const ITEM_WIDTH = 320;
-const ITEM_GAP = 16;
-
 interface GalleryImage {
   src: string;
   alt: Localized;
@@ -33,7 +30,6 @@ function useCase(id: string | undefined, navigate: ReturnType<typeof useNavigate
 
   useEffect(() => {
     if (id && (!project || !study)) {
-      // Unknown case id: send the visitor back to the work section.
       navigate('/', { replace: true });
     }
   }, [id, project, study, navigate]);
@@ -52,88 +48,12 @@ export default function CasePage() {
   const navigate = useNavigate();
   const { lang, reduced } = useSite();
   const { project, study } = useCase(id, navigate);
-
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
-  const [index, setIndex] = useState(0);
-  const [translateX, setTranslateX] = useState(0);
-  const [dragging, setDragging] = useState(false);
-  const dragStart = useRef({ x: 0, translate: 0 });
-  const pressed = useRef(false);
-  const suppressClick = useRef(false);
+  const [frame, setFrame] = useState(0);
 
   const gallery: GalleryImage[] = study ? study.gallery.filter((item) => item.src) : [];
-  const step = ITEM_WIDTH + ITEM_GAP;
-
-  const clampIndex = useCallback(
-    (next: number) => Math.max(0, Math.min(Math.max(0, gallery.length - 1), next)),
-    [gallery.length],
-  );
-
-  const goTo = useCallback(
-    (next: number) => {
-      const clamped = clampIndex(next);
-      setIndex(clamped);
-      setTranslateX(-clamped * step);
-    },
-    [clampIndex, step],
-  );
-
-  const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (reduced || gallery.length < 2) return;
-    // Do not capture the pointer here: capturing on pointerdown steals the
-    // click from the image button. Capture only once a real drag starts.
-    pressed.current = true;
-    suppressClick.current = false;
-    dragStart.current = { x: event.clientX, translate: translateX };
-  };
-
-  const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (!pressed.current) return;
-    const delta = event.clientX - dragStart.current.x;
-    if (!dragging) {
-      if (Math.abs(delta) < 8) return;
-      event.currentTarget.setPointerCapture(event.pointerId);
-      setDragging(true);
-      suppressClick.current = true;
-    }
-    const min = -(gallery.length - 1) * step;
-    setTranslateX(Math.max(min, Math.min(0, dragStart.current.translate + delta)));
-  };
-
-  const onPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
-    pressed.current = false;
-    if (!dragging) return;
-    setDragging(false);
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
-      event.currentTarget.releasePointerCapture(event.pointerId);
-    }
-    const delta = event.clientX - dragStart.current.x;
-    const threshold = ITEM_WIDTH * 0.22;
-    if (delta < -threshold) goTo(index + 1);
-    else if (delta > threshold) goTo(index - 1);
-    else goTo(index);
-    // The click that follows a drag must not open the lightbox.
-    window.setTimeout(() => {
-      suppressClick.current = false;
-    }, 0);
-  };
-
-  const onGalleryKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
-    if (event.key === 'ArrowRight') {
-      event.preventDefault();
-      goTo(index + 1);
-    }
-    if (event.key === 'ArrowLeft') {
-      event.preventDefault();
-      goTo(index - 1);
-    }
-  };
 
   const closeLightbox = useCallback(() => setLightboxIndex(null), []);
-  const openLightbox = (next: number) => {
-    if (suppressClick.current) return;
-    setLightboxIndex(next);
-  };
   const nextImage = useCallback(() => {
     setLightboxIndex((current) =>
       current === null || gallery.length === 0 ? current : (current + 1) % gallery.length,
@@ -166,21 +86,15 @@ export default function CasePage() {
 
   return (
     <>
-      <CaseView
+      <Film
         project={project}
         study={study}
         gallery={gallery}
         lang={lang}
         reduced={reduced}
-        index={index}
-        translateX={translateX}
-        dragging={dragging}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onGalleryKeyDown={onGalleryKeyDown}
-        goTo={goTo}
-        openLightbox={openLightbox}
+        frame={frame}
+        onFrame={setFrame}
+        onOpen={setLightboxIndex}
       />
 
       {lightboxIndex !== null && gallery[lightboxIndex] ? (
@@ -198,250 +112,328 @@ export default function CasePage() {
   );
 }
 
-interface CaseViewProps {
+interface FilmProps {
   project: Project;
   study: CaseStudy;
   gallery: GalleryImage[];
   lang: 'uk' | 'en';
   reduced: boolean;
-  index: number;
-  translateX: number;
-  dragging: boolean;
-  onPointerDown: (event: ReactPointerEvent<HTMLDivElement>) => void;
-  onPointerMove: (event: ReactPointerEvent<HTMLDivElement>) => void;
-  onPointerUp: (event: ReactPointerEvent<HTMLDivElement>) => void;
-  onGalleryKeyDown: (event: ReactKeyboardEvent<HTMLDivElement>) => void;
-  goTo: (next: number) => void;
-  openLightbox: (next: number) => void;
+  frame: number;
+  onFrame: (index: number) => void;
+  onOpen: (index: number) => void;
 }
 
-function CaseView({
-  project,
-  study,
-  gallery,
-  lang,
-  reduced,
-  index,
-  translateX,
-  dragging,
-  onPointerDown,
-  onPointerMove,
-  onPointerUp,
-  onGalleryKeyDown,
-  goTo,
-  openLightbox,
-}: CaseViewProps) {
+/**
+ * The case is a film strip, not an article. Vertical scroll drives the strip
+ * sideways; the HUD under it is a real scrubber with frame numbers.
+ */
+function Film({ project, study, gallery, lang, reduced, frame, onFrame, onOpen }: FilmProps) {
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const stickyRef = useRef<HTMLDivElement | null>(null);
+  const trackRef = useRef<HTMLDivElement | null>(null);
+  const scrubRef = useRef<HTMLSpanElement | null>(null);
+  const counterRef = useRef<HTMLSpanElement | null>(null);
+  const flat = useRef(false);
+
+  const frames = 4 + gallery.length + 1;
   const currentIndex = projects.findIndex((item) => item.id === project.id);
   const nextProject = projects[(currentIndex + 1) % projects.length];
   const heroImage = project.images[0];
 
+  const measure = useCallback(() => {
+    const section = sectionRef.current;
+    const track = trackRef.current;
+    const sticky = stickyRef.current;
+    if (!section || !track || !sticky) return null;
+    const top = section.getBoundingClientRect().top + window.scrollY;
+    const span = section.offsetHeight - window.innerHeight;
+    const shift = Math.max(0, track.scrollWidth - sticky.clientWidth);
+    return { top, span, shift };
+  }, []);
+
+  useEffect(() => {
+    const section = sectionRef.current;
+    const track = trackRef.current;
+    const scrub = scrubRef.current;
+    const counter = counterRef.current;
+    if (!section || !track || !scrub || !counter) return;
+
+    const query = window.matchMedia('(max-width: 860px)');
+    let frameId = 0;
+
+    const apply = () => {
+      frameId = 0;
+      const isFlat = reduced || query.matches;
+      if (isFlat !== flat.current) {
+        flat.current = isFlat;
+        track.style.transform = '';
+        if (isFlat) {
+          section.style.removeProperty('height');
+          scrub.style.transform = 'scaleX(0)';
+          counter.textContent = String(frames).padStart(2, '0');
+          return;
+        }
+        section.style.height = `${frames * 82}svh`;
+      }
+      if (isFlat) return;
+
+      const metrics = measure();
+      if (!metrics) return;
+      const { top, span, shift } = metrics;
+      if (span <= 0) return;
+      const p = Math.min(1, Math.max(0, (window.scrollY - top) / span));
+      track.style.transform = `translate3d(${(-p * shift).toFixed(2)}px, 0, 0)`;
+      scrub.style.transform = `scaleX(${p.toFixed(4)})`;
+      const index = Math.min(frames - 1, Math.round(p * (frames - 1)));
+      counter.textContent = String(index + 1).padStart(2, '0');
+      onFrame(index);
+    };
+
+    const schedule = () => {
+      if (frameId) return;
+      frameId = window.requestAnimationFrame(apply);
+    };
+
+    if (!reduced && !query.matches) {
+      section.style.height = `${frames * 82}svh`;
+      flat.current = false;
+    }
+
+    apply();
+    window.addEventListener('scroll', schedule, { passive: true });
+    window.addEventListener('resize', schedule);
+    query.addEventListener('change', schedule);
+    return () => {
+      window.cancelAnimationFrame(frameId);
+      window.removeEventListener('scroll', schedule);
+      window.removeEventListener('resize', schedule);
+      query.removeEventListener('change', schedule);
+    };
+  }, [frames, measure, reduced, onFrame]);
+
+  const jumpTo = (index: number) => {
+    const section = sectionRef.current;
+    if (!section) return;
+    const top = section.getBoundingClientRect().top + window.scrollY;
+    const span = section.offsetHeight - window.innerHeight;
+    if (span <= 0) {
+      document.getElementById(`frame-${index}`)?.scrollIntoView({ block: 'start' });
+      return;
+    }
+    const ratio = frames <= 1 ? 0 : index / (frames - 1);
+    window.scrollTo({ top: top + span * ratio, behavior: reduced ? 'auto' : 'smooth' });
+  };
+
+  // Tabbing into an off-screen frame must bring the strip to it.
+  const onFocusCapture = (event: ReactFocusEvent<HTMLDivElement>) => {
+    const track = trackRef.current;
+    const target = event.target as HTMLElement;
+    if (!track || flat.current) return;
+    const panel = target.closest<HTMLElement>('[data-frame]');
+    if (!panel) return;
+    const index = Number(panel.dataset.frame);
+    if (Number.isFinite(index)) jumpTo(index);
+  };
+
+  const panels: Array<{ key: string; code: string; label: Localized; body: Localized | string; metrics?: boolean }> = [
+    { key: 'brief', code: '01', label: { uk: 'Коротко', en: 'Brief' }, body: project.summary, metrics: true },
+    { key: 'problem', code: '02', label: workCopy.problem, body: study.problem },
+    { key: 'approach', code: '03', label: { uk: 'Підхід', en: 'Approach' }, body: study.approach },
+    { key: 'result', code: '04', label: { uk: 'Результат', en: 'Result' }, body: study.result },
+  ];
+
   return (
-    <article className="case-page" data-case-id={project.id} lang={lang}>
-      <header className="case-hero">
-        <div className="case-hero-media">
-          {heroImage ? (
-            <img src={heroImage} alt={project.name} loading="eager" fetchPriority="high" />
-          ) : null}
-          <span className="case-hero-index mono" aria-hidden="true">
-            {project.index}
+    <article className={`film${reduced ? ' film--flat' : ''}`} data-case-id={project.id} data-channel="case">
+      <header className="film-head">
+        <div className="film-head-top mono">
+          <Link to="/#work" className="film-back" data-cursor="BACK">
+            <Arrow />
+            <T value={{ uk: 'Усі системи', en: 'All systems' }} />
+          </Link>
+          <span className="film-head-code">
+            REC / {project.index} · {project.year}
           </span>
         </div>
 
-        <div className="case-hero-meta">
-          <div className="case-hero-top mono">
-            <Link to="/#work" className="case-back">
-              <Arrow />
-              <T value={ui.work} />
-            </Link>
-            <span className="case-year">{project.year}</span>
+        <div className="film-head-body">
+          <div className="film-head-copy">
+            <h1 className="film-title">{project.name}</h1>
+            <p className="film-sub">
+              <T value={project.role} />
+            </p>
+            <div className="film-tags">
+              <span className="film-tag mono">
+                <span className="status-dot status-dot--small" aria-hidden="true" />
+                <T value={project.status} />
+              </span>
+              {project.stack.map((item) => (
+                <span key={item} className="film-tag mono">
+                  {item}
+                </span>
+              ))}
+            </div>
+            {project.url ? (
+              <a
+                className="film-link mono"
+                href={project.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-cursor="OPEN"
+              >
+                <T value={workCopy.open} />
+                <Arrow />
+              </a>
+            ) : null}
           </div>
 
-          <h1>{project.name}</h1>
+          <figure className="film-head-media">
+            {heroImage ? <img src={heroImage} alt={project.name} loading="eager" fetchPriority="high" /> : null}
+            <figcaption className="mono">
+              FIG. {project.index} / {project.name.toUpperCase()}
+            </figcaption>
+          </figure>
+        </div>
 
-          <div className="case-hero-meta-row">
-            <span className="case-status">
-              <span className="status-dot status-dot--small" aria-hidden="true" />
-              <T value={project.status} />
-            </span>
-          </div>
-
-          <div className="case-stack" aria-label="Stack">
-            {project.stack.map((item) => (
-              <span key={item}>{item}</span>
-            ))}
-          </div>
+        <div className="film-scroll-hint mono" aria-hidden="true">
+          <span>SCROLL</span>
+          <span className="film-scroll-line" />
+          <span>STRIP</span>
         </div>
       </header>
 
-      <main id="main" className="case-body">
-        <div className="case-intro">
-          <p className="case-summary">
-            <T value={project.summary} />
-          </p>
-          {study.metrics.length > 0 ? (
-            <dl className="case-metrics">
-              {study.metrics.map((metric) => (
-                <div key={metric.label.en} className="case-metric">
-                  <dt>
-                    <T value={metric.label} />
-                  </dt>
-                  <dd className="mono">{metric.value}</dd>
-                </div>
-              ))}
-            </dl>
-          ) : null}
-        </div>
-
-        <section className="case-section" data-reveal>
-          <span className="case-section-num mono">01</span>
-          <div className="case-section-body">
-            <h2>
-              <T value={workCopy.problem} />
-            </h2>
-            <p>
-              <T value={study.problem} />
-            </p>
-          </div>
-        </section>
-
-        <section className="case-section" data-reveal>
-          <span className="case-section-num mono">02</span>
-          <div className="case-section-body">
-            <h2>
-              <T value={{ uk: 'Підхід', en: 'Approach' }} />
-            </h2>
-            <p>
-              <T value={study.approach} />
-            </p>
-          </div>
-        </section>
-
-        <section className="case-section" data-reveal>
-          <span className="case-section-num mono">03</span>
-          <div className="case-section-body">
-            <h2>
-              <T value={{ uk: 'Результат', en: 'Result' }} />
-            </h2>
-            <p>
-              <T value={study.result} />
-            </p>
-          </div>
-        </section>
-
-        {gallery.length > 0 ? (
-          <section className="case-section case-gallery-section" data-reveal>
-            <span className="case-section-num mono">04</span>
-            <div className="case-section-body">
-              <h2>
-                <T value={{ uk: 'Інтерфейс', en: 'Interface' }} />
-              </h2>
-
-              <div
-                className="drag-gallery"
-                role="region"
-                aria-roledescription="carousel"
-                aria-label={`${project.name} gallery`}
-                tabIndex={0}
-                onKeyDown={onGalleryKeyDown}
+      <section className="film-section" ref={sectionRef} aria-label={project.name}>
+        <div className="film-sticky" ref={stickyRef}>
+          <div
+            className="film-track"
+            ref={trackRef}
+            onFocusCapture={onFocusCapture}
+            onKeyDown={(event: ReactKeyboardEvent<HTMLDivElement>) => {
+              if (event.key === 'ArrowRight') jumpTo(Math.min(frames - 1, frame + 1));
+              if (event.key === 'ArrowLeft') jumpTo(Math.max(0, frame - 1));
+            }}
+          >
+            {panels.map((panel, index) => (
+              <article
+                className="film-frame"
+                key={panel.key}
+                id={`frame-${index}`}
+                data-frame={index}
               >
-                <div
-                  className="drag-gallery-viewport"
-                  onPointerDown={onPointerDown}
-                  onPointerMove={onPointerMove}
-                  onPointerUp={onPointerUp}
-                  onPointerCancel={onPointerUp}
-                >
-                  <div
-                    className="drag-gallery-track"
-                    style={{
-                      transform: `translate3d(${translateX}px, 0, 0)`,
-                      transition:
-                        reduced || dragging
-                          ? 'none'
-                          : 'transform 0.5s cubic-bezier(0.22, 0.61, 0.36, 1)',
-                    }}
-                  >
-                    {gallery.map((image, i) => (
-                      <figure key={image.src} className="drag-gallery-item">
-                        <button
-                          type="button"
-                          className="drag-gallery-open"
-                          onClick={() => openLightbox(i)}
-                          aria-label={`${lang === 'uk' ? 'Відкрити зображення' : 'Open image'} ${i + 1}`}
-                        >
-                          <img
-                            src={image.src}
-                            alt={image.alt[lang] || image.alt.uk}
-                            loading={i === 0 ? 'eager' : 'lazy'}
-                            draggable={false}
-                          />
-                        </button>
-                      </figure>
-                    ))}
-                  </div>
+                <div className="frame-head mono">
+                  <span>{panel.code}</span>
+                  <span>{panel.label[lang]}</span>
                 </div>
-
-                {gallery.length > 1 ? (
-                  <div className="drag-gallery-controls">
-                    <div className="drag-gallery-dots">
-                      {gallery.map((image, i) => (
-                        <button
-                          key={image.src}
-                          type="button"
-                          className={`drag-gallery-dot${i === index ? ' active' : ''}`}
-                          onClick={() => goTo(i)}
-                          aria-label={`${lang === 'uk' ? 'Зображення' : 'Image'} ${i + 1}`}
-                          aria-current={i === index ? 'true' : undefined}
-                        />
-                      ))}
-                    </div>
-                    <div className="drag-gallery-arrows">
-                      <button
-                        type="button"
-                        className="drag-gallery-arrow"
-                        onClick={() => goTo(index - 1)}
-                        disabled={index === 0}
-                        aria-label={lang === 'uk' ? 'Попереднє' : 'Previous'}
-                      >
-                        <Arrow />
-                      </button>
-                      <button
-                        type="button"
-                        className="drag-gallery-arrow"
-                        onClick={() => goTo(index + 1)}
-                        disabled={index === gallery.length - 1}
-                        aria-label={lang === 'uk' ? 'Наступне' : 'Next'}
-                      >
-                        <Arrow />
-                      </button>
-                    </div>
-                  </div>
+                <h2 className="frame-title">
+                  <T value={panel.label} />
+                </h2>
+                <p className="frame-body">
+                  <T value={panel.body as Localized} />
+                </p>
+                <span className="frame-num mono" aria-hidden="true">
+                  {panel.code}
+                </span>
+                {panel.metrics && study.metrics.length > 0 ? (
+                  <dl className="frame-metrics">
+                    {study.metrics.map((metric) => (
+                      <div key={metric.label.en}>
+                        <dt>
+                          <T value={metric.label} />
+                        </dt>
+                        <dd className="mono">{metric.value}</dd>
+                      </div>
+                    ))}
+                  </dl>
                 ) : null}
+              </article>
+            ))}
+
+            {gallery.map((image, index) => (
+              <figure
+                className="film-frame film-frame--image"
+                key={image.src}
+                id={`frame-${panels.length + index}`}
+                data-frame={panels.length + index}
+              >
+                <button
+                  type="button"
+                  className="frame-shot"
+                  onClick={() => onOpen(index)}
+                  aria-label={`${lang === 'uk' ? 'Відкрити зображення' : 'Open image'} ${index + 1}`}
+                  data-cursor="ZOOM"
+                >
+                  <img src={image.src} alt={image.alt[lang] || image.alt.uk} loading="lazy" draggable={false} />
+                </button>
+                <figcaption className="mono frame-caption">
+                  {String(panels.length + index + 1).padStart(2, '0')} /{' '}
+                  {image.alt[lang] || image.alt.uk}
+                </figcaption>
+              </figure>
+            ))}
+
+            <article className="film-frame film-frame--next" data-frame={frames - 1} id={`frame-${frames - 1}`}>
+              <div className="frame-head mono">
+                <span>{String(frames).padStart(2, '0')}</span>
+                <span>{lang === 'uk' ? 'Далі' : 'Next'}</span>
               </div>
+              <Link to={`/work/${nextProject.id}`} className="frame-next" data-cursor="NEXT">
+                <span className="frame-next-k mono">
+                  {lang === 'uk' ? 'Наступний кейс' : 'Next case'}
+                </span>
+                <span className="frame-next-name">{nextProject.name}</span>
+                <Arrow />
+              </Link>
+              <Link to="/#work" className="frame-back mono" data-cursor="BACK">
+                <T value={{ uk: 'Повернутись до систем', en: 'Back to systems' }} />
+              </Link>
+            </article>
+          </div>
+
+          <div className="film-hud">
+            <span className="film-hud-counter mono">
+              <span ref={counterRef}>01</span> / {String(frames).padStart(2, '0')}
+            </span>
+            <div className="film-scrub" aria-hidden="true">
+              <span className="film-scrub-fill" ref={scrubRef} />
+              {Array.from({ length: frames }).map((_, index) => (
+                <span
+                  key={index}
+                  className="film-scrub-tick"
+                  style={{ left: `${frames <= 1 ? 0 : (index / (frames - 1)) * 100}%` }}
+                />
+              ))}
             </div>
-          </section>
-        ) : null}
-      </main>
-
-      <footer className="case-footer">
-        <div className="case-footer-actions">
-          {project.url ? (
-            <a href={project.url} target="_blank" rel="noopener noreferrer" className="case-link primary">
-              <T value={workCopy.open} />
-              <Arrow />
-            </a>
-          ) : null}
-          <Link to="/#work" className="case-link">
-            <Arrow />
-            <T value={{ uk: 'Усі роботи', en: 'All work' }} />
-          </Link>
+            <div className="film-hud-nav">
+              <button
+                type="button"
+                className="film-hud-btn"
+                onClick={() => jumpTo(Math.max(0, frame - 1))}
+                aria-label={lang === 'uk' ? 'Попередній кадр' : 'Previous frame'}
+              >
+                <Arrow />
+              </button>
+              <button
+                type="button"
+                className="film-hud-btn film-hud-btn--next"
+                onClick={() => jumpTo(Math.min(frames - 1, frame + 1))}
+                aria-label={lang === 'uk' ? 'Наступний кадр' : 'Next frame'}
+              >
+                <Arrow />
+              </button>
+            </div>
+          </div>
         </div>
+      </section>
 
-        <Link to={`/work/${nextProject.id}`} className="case-next">
-          <span className="mono case-next-label">
+      <footer className="film-foot">
+        <Link to="/#work" className="film-foot-link mono" data-cursor="BACK">
+          <Arrow />
+          <T value={ui.work} />
+        </Link>
+        <Link to={`/work/${nextProject.id}`} className="film-foot-next" data-cursor="NEXT">
+          <span className="mono">
             {lang === 'uk' ? 'Наступний кейс' : 'Next case'}
           </span>
-          <span className="case-next-name">{nextProject.name}</span>
+          <span>{nextProject.name}</span>
           <Arrow />
         </Link>
       </footer>

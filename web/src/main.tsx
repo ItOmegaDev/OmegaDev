@@ -9,6 +9,7 @@ import { createRoot, hydrateRoot } from 'react-dom/client';
 import { RouterProvider } from 'react-router';
 import { router } from './router';
 import './styles.css';
+import './styles-v3.css';
 
 const container = document.getElementById('root');
 if (!container) {

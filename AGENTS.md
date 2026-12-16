@@ -6,12 +6,13 @@ Inherits all global rules from `~/.config/opencode/AGENTS.md`.
 - **Legacy:** https://0mega.pp.ua (previous terminal build, `omegadev` - leave it working)
 - **Repo:** `ItOmegaDev/OmegaDev` (renamed from `omega-landing-terminal` on 2026-12-02; GitHub keeps redirects
   from the old name). Directory is still `Landing`, so repo name and directory name differ - do not guess.
-- **Structure:** `api/` (Node/Express), `web/` (React 19 + Vite + Three.js, prerendered at build), `docker-compose.yml`, `Dockerfile`, `deploy/`.
+- **Structure:** `api/` (Node/Express), `web/` (React 19 + Vite, prerendered at build), `docker-compose.yml`, `Dockerfile`, `deploy/`.
 - `SECURITY-NOTES.local.md` is machine-local - do not commit it, do not quote it in chat.
 
 ## Stack
 
-React 19 + TypeScript + Vite, raw `three` for the fixed WebGL scene, hand-written CSS tokens.
+React 19 + TypeScript + Vite, hand-written CSS tokens, and a 2D canvas signal engine
+(`web/src/signal/`) - no `three`, no WebGL.
 Express API + MongoDB. Deployed with Docker Compose (`landing-dev` project, port 3000, `TRUST_PROXY=1`).
 
 - `npm run build` ends with `scripts/prerender.mjs`: it renders `src/entry-server.tsx` to HTML and
@@ -26,7 +27,11 @@ Express API + MongoDB. Deployed with Docker Compose (`landing-dev` project, port
 - `MONGO_URL` / any admin credentials come from `.env` (git-ignored). `db` must stay on the internal network only, never published.
 - `docker-compose.yml` keeps `name: landing-dev` and is excluded from rsync on purpose. Never overwrite it: it is what keeps this deployment separate from `landing` / `omegadev`.
 - The edge CSP is `font-src 'self'` only, so `web/vite.config.ts` keeps `assetsInlineLimit: 0`; inlining fonts as `data:` URIs breaks them.
-- The 3D scene must stay lazy-loaded and respect `prefers-reduced-motion`. Do not turn it into a blocking import.
+- The scope (`SignalCanvas`) must stay a cheap 2D canvas: one rAF loop, DPR capped at 1.5, paused on
+  a hidden tab, a single static frame under `prefers-reduced-motion`. `three` was removed on purpose;
+  do not reintroduce a WebGL dependency for the background.
+- `html, body` use `overflow-x: clip`, not `hidden` - `hidden` turns them into scroll containers and
+  silently kills `position: sticky`, which the case film strip depends on.
 - `0mega.pp.ua` and the other server projects are out of scope for this directory.
 
 ## Open findings

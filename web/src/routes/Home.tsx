@@ -1,8 +1,10 @@
-import { useEffect, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { Link } from 'react-router';
 import { T } from '../components/T';
 import CV from '../components/CV';
 import Services from '../components/Services';
 import { Arrow, useClock, useSite } from '../site';
+import { MODES, signal, wave } from '../signal/engine';
 import {
   about,
   contact,
@@ -19,83 +21,117 @@ import {
   ui,
   workCopy,
   type InfraNode,
-  type Project,
+  type Localized,
 } from '../content';
 
-function CasePlot({ kind }: { kind: Project['visual'] }) {
-  if (kind === 'monolith') {
-    return (
-      <svg className="plot" viewBox="0 0 480 320" role="img" aria-label="EdgeProxy: gateway, tunnel and services">
-        <defs>
-          <linearGradient id="mx" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="currentColor" stopOpacity="0.55" />
-            <stop offset="1" stopColor="currentColor" stopOpacity="0.12" />
-          </linearGradient>
-        </defs>
-        <path className="plot-grid" d="M80 260 240 180 400 260 240 340Z" />
-        <path className="plot-grid" d="M80 200 240 120 400 200 240 280Z" />
-        <path className="plot-ghost" d="M80 80 240 10 400 80 240 160Z" />
-        <rect className="plot-solid" x="205" y="120" width="70" height="70" transform="skewY(-24)" />
-        <path className="plot-accent" d="M240 10v130M80 80l160 80M400 80l-160 80M205 155l-35 45M275 155l35 45" />
-        <circle className="plot-dot" cx="240" cy="200" r="4" />
-        <circle className="plot-dot" cx="205" cy="200" r="2.5" />
-        <circle className="plot-dot" cx="275" cy="200" r="2.5" />
-        <text className="plot-label" x="120" y="288">TUNNEL</text>
-        <text className="plot-label" x="300" y="288">TCP + AUTH</text>
-        <text className="plot-label" x="120" y="52">EDGE</text>
-      </svg>
-    );
-  }
+/* Headline typography ------------------------------------------------------ */
 
-  if (kind === 'protocol') {
-    return (
-      <svg className="plot" viewBox="0 0 480 320" role="img" aria-label="DiscordAuth: login sequence">
-        <path className="plot-grid" d="M60 40v240M200 40v240M340 40v240M440 40v240" />
-        <path className="plot-accent" d="M60 80h140M200 80h140M340 80h100" />
-        <path className="plot-dash" d="M60 140h300M60 200h380M60 260h240" />
-        <rect className="plot-solid" x="52" y="70" width="16" height="20" />
-        <circle className="plot-dot" cx="200" cy="140" r="5" />
-        <circle className="plot-dot" cx="340" cy="200" r="5" />
-        <text className="plot-label" x="60" y="30">CLIENT</text>
-        <text className="plot-label" x="200" y="30">PROXY</text>
-        <text className="plot-label" x="340" y="30">AUTH</text>
-        <text className="plot-label" x="60" y="304">BCRYPT · SESSION · ONE JAR</text>
-      </svg>
-    );
-  }
+/**
+ * Splits the headline into letters and displaces each one with the same wave()
+ * that draws the background signal. The waveform is the layout, not a loop of
+ * decorative CSS.
+ */
+function WaveText({ value }: { value: Localized }) {
+  const ref = useRef<HTMLSpanElement | null>(null);
 
-  if (kind === 'ledger') {
-    return (
-      <svg className="plot" viewBox="0 0 480 320" role="img" aria-label="AdminMC: permission grid and audit trail">
-        <path className="plot-grid" d="M40 60h400M40 110h400M40 160h400M40 210h400M40 260h400" />
-        <path className="plot-grid" d="M40 60v200M140 60v200M240 60v200M340 60v200M440 60v200" />
-        <rect className="plot-solid" x="140" y="110" width="100" height="50" />
-        <rect className="plot-accent-fill" x="340" y="210" width="100" height="50" />
-        <path className="plot-accent" d="M140 110v50h200v50h100" />
-        <text className="plot-label" x="40" y="44">ROLE</text>
-        <text className="plot-label" x="340" y="44">SCOPE</text>
-        <text className="plot-label" x="40" y="292">COMMAND LOG · 10:42:07</text>
-      </svg>
-    );
-  }
+  useEffect(() => {
+    const root = ref.current;
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!root || still || signal.reduced) return;
+    const letters = Array.from(root.querySelectorAll<HTMLElement>('[data-letter]'));
+    if (!letters.length) return;
+
+    // Letters travel less on narrow screens, otherwise the lines collide.
+    let scale = window.innerWidth < 760 ? 0.5 : 1;
+    const onResize = () => {
+      scale = window.innerWidth < 760 ? 0.5 : 1;
+    };
+
+    let frame = 0;
+    const tick = (time: number) => {
+      const t = time / 1000;
+      const shape = MODES[signal.channel];
+      letters.forEach((letter, index) => {
+        const x = index * 44;
+        const y = (wave(x, t, shape, 0.6) * 13 + wave(x, t * 0.5, shape, 2.1) * 4) * scale;
+        letter.style.transform = `translate3d(0, ${y.toFixed(2)}px, 0)`;
+      });
+      frame = window.requestAnimationFrame(tick);
+    };
+
+    window.addEventListener('resize', onResize, { passive: true });
+    frame = window.requestAnimationFrame(tick);
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('resize', onResize);
+    };
+  }, []);
+
+  const line = (text: string) => (
+    <span className="wave-line" aria-hidden="true">
+      {Array.from(text).map((char, index) =>
+        char === ' ' ? (
+          <span key={`space-${index}`} className="wave-space" />
+        ) : (
+          <span key={`${char}-${index}`} className="wave-letter" data-letter>
+            {char}
+          </span>
+        ),
+      )}
+    </span>
+  );
 
   return (
-    <svg className="plot" viewBox="0 0 480 320" role="img" aria-label="OmegaMC: proxy and backend topology">
-      <path className="plot-grid" d="M60 160h360" />
-      <path className="plot-accent" d="M240 160V60M240 160v100M240 160H120M240 160h120" />
-      <rect className="plot-solid" x="222" y="142" width="36" height="36" />
-      <circle className="plot-dot" cx="120" cy="160" r="4" />
-      <circle className="plot-dot" cx="360" cy="160" r="4" />
-      <circle className="plot-dot" cx="240" cy="60" r="4" />
-      <circle className="plot-dot" cx="240" cy="260" r="4" />
-      <text className="plot-label" x="96" y="196">BACKEND</text>
-      <text className="plot-label" x="330" y="196">BACKEND</text>
-      <text className="plot-label" x="222" y="40">PROXY</text>
-      <text className="plot-label" x="200" y="292">JAVA · BEDROCK</text>
-      <text className="plot-label" x="208" y="126">EDGE</text>
-    </svg>
+    <span className="wave" ref={ref}>
+      <span className="t-uk">{line(value.uk)}</span>
+      <span className="t-en">{line(value.en)}</span>
+      <span className="sr-only">
+        <T value={value} />
+      </span>
+    </span>
   );
 }
+
+/* Chapter header ----------------------------------------------------------- */
+
+function ChapterHead({
+  code,
+  title,
+  note,
+}: {
+  code: string;
+  title: Localized;
+  note?: Localized;
+}) {
+  return (
+    <header className="ch-head" data-reveal>
+      <div className="ch-code mono">
+        <span className="ch-bullet" aria-hidden="true" />
+        CH.{code}
+      </div>
+      <h2 className="ch-title">
+        <T value={title} />
+      </h2>
+      {note ? (
+        <p className="ch-note">
+          <T value={note} />
+        </p>
+      ) : null}
+      <div className="ch-ruler" aria-hidden="true">
+        <span />
+        <span />
+        <span />
+        <span />
+        <span />
+        <span />
+        <span />
+        <span />
+      </div>
+    </header>
+  );
+}
+
+/* Infrastructure board ----------------------------------------------------- */
 
 function InfraSvg({
   active,
@@ -113,8 +149,6 @@ function InfraSvg({
     data: { x: 24, y: 82 },
     monitoring: { x: 76, y: 82 },
   };
-  // Percentage space, drawn in a non-uniform viewBox so the wires always end on
-  // the node boxes, whatever aspect the board takes on small screens.
   const links: Array<[string, string, string]> = [
     ['internet', 'edge', 'M50 18 L50 30'],
     ['edge', 'services', 'M50 38 L50 52'],
@@ -169,6 +203,7 @@ function InfraSvg({
             className={`system-node system-node--${node.id}`}
             style={{ left: `${point.x}%`, top: `${point.y}%` }}
             aria-pressed={node.id === active}
+            data-cursor="NODE"
             onClick={() => onSelect(node.id)}
           >
             <span className="system-node-title">{node.title}</span>
@@ -182,30 +217,6 @@ function InfraSvg({
 
       <span className="system-axis system-axis--x">EDGE MESH / LOGICAL</span>
       <span className="system-axis system-axis--y">LAYER 00 - 04</span>
-    </div>
-  );
-}
-
-function SectionHead({
-  index,
-  title,
-  note,
-}: {
-  index: string;
-  title: { uk: string; en: string };
-  note?: { uk: string; en: string };
-}) {
-  return (
-    <div className="section-head" data-reveal>
-      <span className="section-index">{index}</span>
-      <h2 className="section-title">
-        <T value={title} />
-      </h2>
-      {note ? (
-        <p className="section-note">
-          <T value={note} />
-        </p>
-      ) : null}
     </div>
   );
 }
@@ -248,12 +259,14 @@ function Health({
   );
 }
 
-
+/* Page --------------------------------------------------------------------- */
 
 export default function Home() {
   const { lang } = useSite();
   const [activeNode, setActiveNode] = useState('edge');
   const clock = useClock();
+  const [peek, setPeek] = useState<string | null>(null);
+  const peekRef = useRef<HTMLDivElement | null>(null);
   const [health, setHealth] = useState<{
     status: 'checking' | 'ok' | 'down';
     db: 'up' | 'down' | 'unknown';
@@ -282,6 +295,31 @@ export default function Home() {
     document.title = titleByLang[lang];
   }, [lang]);
 
+  // The case preview is glued to the pointer, painted outside React state.
+  useEffect(() => {
+    if (!peek) return;
+    const node = peekRef.current;
+    if (!node) return;
+    let frame = 0;
+    let x = window.innerWidth / 2;
+    let y = window.innerHeight / 2;
+    const onMove = (event: PointerEvent) => {
+      x = event.clientX;
+      y = event.clientY;
+      if (frame) return;
+      frame = window.requestAnimationFrame(() => {
+        frame = 0;
+        node.style.transform = `translate3d(${x + 26}px, ${y - 90}px, 0)`;
+      });
+    };
+    node.style.transform = `translate3d(${x + 26}px, ${y - 90}px, 0)`;
+    window.addEventListener('pointermove', onMove, { passive: true });
+    return () => {
+      window.cancelAnimationFrame(frame);
+      window.removeEventListener('pointermove', onMove);
+    };
+  }, [peek]);
+
   const onNodeKey = (event: ReactKeyboardEvent<HTMLButtonElement>, id: string) => {
     if (event.key === 'Enter' || event.key === ' ') {
       event.preventDefault();
@@ -293,379 +331,372 @@ export default function Home() {
 
   return (
     <main id="main">
-    <section className="hero" id="top">
-      <div className="hero-top mono">
-        <span className="status-dot" aria-hidden="true" />
-        <T value={ui.available} />
-        <span className="hero-top-sep" aria-hidden="true" />
-        <T value={ui.local} />
-        <span className="hero-top-sep" aria-hidden="true" />
-        <span>{clock || '--:--'} EET</span>
-      </div>
-
-      <h1 className="hero-title">
-        <span className="hero-line hero-line--1">
-          <T value={hero.titleLines[0]} />
-        </span>
-        <span className="hero-line hero-line--2">
-          <T value={hero.titleLines[1]} />
-        </span>
-        <span className="hero-line hero-line--3">
-          <T value={hero.titleLines[2]} />
-        </span>
-      </h1>
-
-      <div className="hero-bottom">
-        <p className="hero-lead">
-          <T value={hero.lead} />
-        </p>
-        <div className="hero-actions">
-          <a className="hero-link" href="#work">
-            <T value={hero.primary} />
-            <Arrow />
-          </a>
-          <a className="hero-link hero-link--quiet" href="#contact">
-            <T value={hero.secondary} />
-          </a>
-        </div>
-      </div>
-
-      <div className="hero-rail mono" aria-hidden="true">
-        <span>INDEPENDENT ENGINEER</span>
-        <span className="hero-rail-line" />
-        <span>{hero.index}</span>
-      </div>
-
-      <a className="scroll-cue" href="#manifesto" aria-label={ui.scroll.en}>
-        <span className="scroll-cue-line" aria-hidden="true" />
-        <T value={ui.scroll} />
-      </a>
-    </section>
-
-    <section className="manifesto" id="manifesto">
-      <div className="manifesto-inner" data-reveal>
-        <p className="manifesto-line">
-          <T value={manifesto.line} />
-        </p>
-        <div className="manifesto-facts">
-          {manifesto.facts.map((fact) => (
-            <div key={fact.value} className="manifesto-fact">
-              <span className="manifesto-value">{fact.value}</span>
-              <span className="manifesto-label">
-                <T value={fact.label} />
-              </span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="ticker" aria-hidden="true">
-        <div className="ticker-track">
-          {[0, 1].map((copy) => (
-            <div className="ticker-row" key={copy}>
-              {manifesto.ticker.map((word) => (
-                <span key={`${copy}-${word}`} className="ticker-word">
-                  {word}
-                  <span className="ticker-sep">/</span>
-                </span>
-              ))}
-            </div>
-          ))}
-        </div>
-      </div>
-    </section>
-
-    <section className="chapter work" id="work">
-      <SectionHead index="01" title={workCopy.title} note={workCopy.note} />
-
-      <div className="cases">
-        {projects.map((project) => (
-          <article className={`case case--${project.visual}`} key={project.id} data-reveal>
-            <div className="case-head">
-              <span className="case-index">{project.index}</span>
-              <h3 className="case-name">{project.name}</h3>
-              <span className="case-status">
-                <span className="status-dot status-dot--small" aria-hidden="true" />
-                <T value={project.status} />
-              </span>
-              <span className="case-year mono">{project.year}</span>
-            </div>
-
-            <div className="case-grid">
-              <div className="case-copy">
-                <p className="case-summary">
-                  <T value={project.summary} />
-                </p>
-
-                <dl className="case-meta">
-                  <div>
-                    <dt>
-                      <T value={workCopy.role} />
-                    </dt>
-                    <dd>
-                      <T value={project.role} />
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>
-                      <T value={workCopy.stack} />
-                    </dt>
-                    <dd className="case-stack">
-                      {project.stack.map((item) => (
-                        <span key={item}>{item}</span>
-                      ))}
-                    </dd>
-                  </div>
-                </dl>
-
-                {project.url ? (
-                  <a
-                    className="case-link"
-                    href={project.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    <T value={workCopy.open} />
-                    <Arrow />
-                  </a>
-                ) : null}
-                <a
-                  className="case-link case-link--case"
-                  href={`/work/${project.id}`}
-                >
-                  <T value={workCopy.viewCase} />
-                  <Arrow />
-                </a>
-              </div>
-
-              <div className="case-plot">
-                <CasePlot kind={project.visual} />
-                <span className="plot-caption mono">
-                  FIG. {project.index} / {project.name.toUpperCase()}
-                </span>
-                {project.images[0] && (
-                  <div className="case-plot-photo">
-                    <img
-                      src={project.images[0]}
-                      alt={project.name}
-                      loading="lazy"
-                    />
-                  </div>
-                )}
-              </div>
-            </div>
-          </article>
-        ))}
-      </div>
-    </section>
-
-    <section className="chapter system" id="system">
-      <SectionHead index="02" title={infra.title} note={infra.note} />
-
-      <div className="system-board" data-reveal>
-        <InfraSvg active={node.id} onSelect={setActiveNode} nodes={infra.nodes} />
-
-        <ul className="system-list">
-          {infra.nodes.map((item, index) => (
-            <li key={item.id}>
-              <button
-                type="button"
-                className="system-list-node"
-                aria-pressed={item.id === node.id}
-                onClick={() => setActiveNode(item.id)}
-                onKeyDown={(event) => onNodeKey(event, item.id)}
-              >
-                <span className="mono">{String(index + 1).padStart(2, '0')}</span>
-                <strong>{item.title}</strong>
-                <span>
-                  <T value={item.role} />
-                </span>
-              </button>
-            </li>
-          ))}
-        </ul>
-
-        <aside className="system-detail" aria-live="polite">
-          <span className="system-detail-kicker mono">
-            <T value={infra.roleLabel} /> / {node.id.toUpperCase()}
+      <section className="hero" id="top" data-channel="hero">
+        <div className="hero-readout mono">
+          <span className="hero-live">
+            <span className="status-dot" aria-hidden="true" />
+            <T value={ui.available} />
           </span>
-          <h3>{node.title}</h3>
-          <p>
-            <T value={node.body} />
-          </p>
-          <div className="system-detail-tech">
-            <span className="mono">
-              <T value={infra.techLabel} />
+          <span className="hero-readout-sep" aria-hidden="true">
+            /
+          </span>
+          <T value={ui.local} />
+          <span className="hero-readout-sep" aria-hidden="true">
+            /
+          </span>
+          <span>{clock || '--:--'} EET</span>
+          <span className="hero-readout-sep" aria-hidden="true">
+            /
+          </span>
+          <span className="hero-readout-dim">SIG.00</span>
+        </div>
+
+        <h1 className="hero-title">
+          {hero.titleLines.map((line, index) => (
+            <span className={`hero-line hero-line--${index + 1}`} key={line.en}>
+              <WaveText value={line} />
             </span>
-            <ul>
-              {node.tech.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-          </div>
-          {node.id === 'monitoring' ? (
-            <Health health={health} compact />
-          ) : null}
-          {node.link ? (
-            <a
-              className="case-link"
-              href={node.link.url}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <T value={infra.open} /> / {node.link.label}
+          ))}
+        </h1>
+
+        <div className="hero-base">
+          <p className="hero-lead">
+            <T value={hero.lead} />
+          </p>
+          <div className="hero-actions">
+            <a className="hero-link" href="#work" data-cursor="CH.01">
+              <T value={hero.primary} />
               <Arrow />
             </a>
-          ) : null}
-        </aside>
-      </div>
-
-      <div className="system-live">
-        <span className="mono">
-          <T value={infra.live} />
-        </span>
-        <Health health={health} compact />
-      </div>
-    </section>
-
-    <section className="chapter engineering" id="engineering">
-      <SectionHead index="03" title={engineering.title} note={engineering.note} />
-
-      <div className="eng-ticker" aria-hidden="true">
-        <div className="eng-ticker-track">
-          {[0, 1].map((copy) => (
-            <div className="eng-ticker-row" key={copy}>
-              {engineering.ticker.map((word) => (
-                <span key={`${copy}-${word}`}>
-                  {word}
-                  <span className="ticker-sep">+</span>
-                </span>
-              ))}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="ledger" data-reveal>
-        {engineering.groups.map((group) => (
-          <div className="ledger-row" key={group.name.en}>
-            <span className="ledger-index mono">{group.index}</span>
-            <h3 className="ledger-name">
-              <T value={group.name} />
-            </h3>
-            <ul className="ledger-items">
-              {group.items.map((item) => (
-                <li key={item}>{item}</li>
-              ))}
-            </ul>
-            <span className="ledger-note">
-              <T value={group.note} />
-            </span>
+            <a className="hero-link hero-link--quiet" href="#contact" data-cursor="CH.07">
+              <T value={hero.secondary} />
+            </a>
           </div>
-        ))}
-      </div>
-    </section>
+        </div>
 
-    <section className="chapter services" id="services">
-      <Services services={services} engagement={engagement} />
-    </section>
+        <div className="hero-trace mono" aria-hidden="true">
+          <span>FWD</span>
+          <span className="hero-trace-line">
+            <span className="hero-trace-fill" />
+          </span>
+          <span>{hero.index} / SIGNAL</span>
+        </div>
 
-    <section className="chapter about" id="about">
-      <SectionHead index="05" title={about.title} />
+        <a className="scroll-cue mono" href="#manifesto" data-cursor="SCROLL">
+          <span className="scroll-cue-line" aria-hidden="true" />
+          <T value={ui.scroll} />
+        </a>
+      </section>
 
-      <div className="about-statement" data-reveal>
-        <p>
-          <T value={about.statement} />
-        </p>
-      </div>
-
-      <div className="about-grid">
-        <div className="about-copy" data-reveal>
-          {about.paragraphs.map((paragraph) => (
-            <p key={paragraph.en}>
-              <T value={paragraph} />
-            </p>
-          ))}
-          <dl className="about-facts">
-            {about.facts.map((fact) => (
-              <div key={fact.label.en}>
-                <dt>{fact.value}</dt>
-                <dd>
+      <section className="manifesto" id="manifesto">
+        <div className="manifesto-inner" data-reveal>
+          <p className="manifesto-line">
+            <T value={manifesto.line} />
+          </p>
+          <div className="manifesto-facts">
+            {manifesto.facts.map((fact) => (
+              <div key={fact.value} className="manifesto-fact">
+                <span className="manifesto-value mono">{fact.value}</span>
+                <span className="manifesto-label">
                   <T value={fact.label} />
-                </dd>
+                </span>
               </div>
             ))}
-          </dl>
+          </div>
         </div>
 
-        <div className="about-principles">
-          {about.principles.map((principle) => (
-            <div className="principle" key={principle.title.en} data-reveal>
-              <span className="principle-index mono">{principle.index}</span>
-              <h3>
-                <T value={principle.title} />
-              </h3>
-              <p>
-                <T value={principle.text} />
-              </p>
-            </div>
-          ))}
+        <div className="ticker" aria-hidden="true">
+          <div className="ticker-track">
+            {[0, 1].map((copy) => (
+              <div className="ticker-row" key={copy}>
+                {manifesto.ticker.map((word) => (
+                  <span key={`${copy}-${word}`} className="ticker-word">
+                    {word}
+                    <span className="ticker-sep">/</span>
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
         </div>
-      </div>
+      </section>
 
-      <div className="track-record" data-reveal>
-        <span className="track-record-label mono">TRACK RECORD</span>
-        <ul>
-          {about.experience.map((item) => (
-            <li key={item.title.en}>
-              <h4>
-                <T value={item.title} />
-              </h4>
-              <p>
-                <T value={item.text} />
-              </p>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
+      <section className="chapter work" id="work" data-channel="work">
+        <ChapterHead code="01" title={workCopy.title} note={workCopy.note} />
 
-    <section className="chapter cv" id="cv">
-      <CV cv={cv} />
-    </section>
-
-    <section className="chapter contact" id="contact">
-      <span className="contact-index mono">07 / CONTACT</span>
-      <h2 className="contact-title" data-reveal>
-        {contact.lines.map((line, index) => (
-          <span key={line.en} className={index === 2 ? 'contact-line contact-line--accent' : 'contact-line'}>
-            <T value={line} />
-          </span>
-        ))}
-      </h2>
-
-      <div className="contact-lower">
-        <p className="contact-lead">
-          <T value={contact.lead} />
-        </p>
-        <div className="contact-links">
-          {contacts.map((item, index) => (
+        <div className="records">
+          {projects.map((project) => (
             <a
-              className="contact-link"
-              key={item.id}
-              href={item.url}
-              target="_blank"
-              rel="noopener noreferrer"
+              key={project.id}
+              className="record"
+              href={`/work/${project.id}`}
+              data-reveal
+              data-cursor="INSPECT"
+              onPointerEnter={() => setPeek(project.images[0] ?? null)}
+              onPointerLeave={() => setPeek(null)}
+              onFocus={() => setPeek(project.images[0] ?? null)}
+              onBlur={() => setPeek(null)}
             >
-              <span className="contact-link-index mono">{String(index + 1).padStart(2, '0')}</span>
-              <span className="contact-link-label">{item.label}</span>
-              <span className="contact-link-handle">{item.handle}</span>
-              <Arrow />
+              <span className="record-idx mono">{project.index}</span>
+              <span className="record-main">
+                <span className="record-name">{project.name}</span>
+                <span className="record-summary">
+                  <T value={project.summary} />
+                </span>
+              </span>
+              <span className="record-meta">
+                <span className="record-stack mono">{project.stack.join(' · ')}</span>
+                <span className="record-status mono">
+                  <span className="status-dot status-dot--small" aria-hidden="true" />
+                  <T value={project.status} />
+                </span>
+              </span>
+              <span className="record-year mono">{project.year}</span>
+              <span className="record-go" aria-hidden="true">
+                <Arrow />
+              </span>
             </a>
           ))}
         </div>
-      </div>
-    </section>
+
+        <div className="records-foot mono">
+          <span>04 / RECORDS</span>
+          <span>HOVER TO PREVIEW · CLICK TO INSPECT</span>
+        </div>
+
+        <div className={`record-peek${peek ? ' is-live' : ''}`} ref={peekRef} aria-hidden="true">
+          {peek ? <img src={peek} alt="" loading="lazy" /> : null}
+        </div>
+      </section>
+
+      <section className="chapter system" id="system" data-channel="system">
+        <ChapterHead code="02" title={infra.title} note={infra.note} />
+
+        <div className="system-board" data-reveal>
+          <InfraSvg active={node.id} onSelect={setActiveNode} nodes={infra.nodes} />
+
+          <ul className="system-list">
+            {infra.nodes.map((item, index) => (
+              <li key={item.id}>
+                <button
+                  type="button"
+                  className="system-list-node"
+                  aria-pressed={item.id === node.id}
+                  data-cursor="NODE"
+                  onClick={() => setActiveNode(item.id)}
+                  onKeyDown={(event) => onNodeKey(event, item.id)}
+                >
+                  <span className="mono">{String(index + 1).padStart(2, '0')}</span>
+                  <strong>{item.title}</strong>
+                  <span>
+                    <T value={item.role} />
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+
+          <aside className="system-detail" aria-live="polite">
+            <span className="system-detail-kicker mono">
+              <T value={infra.roleLabel} /> / {node.id.toUpperCase()}
+            </span>
+            <h3>{node.title}</h3>
+            <p>
+              <T value={node.body} />
+            </p>
+            <div className="system-detail-tech">
+              <span className="mono">
+                <T value={infra.techLabel} />
+              </span>
+              <ul>
+                {node.tech.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+            {node.id === 'monitoring' ? <Health health={health} compact /> : null}
+            {node.link ? (
+              <a
+                className="case-link"
+                href={node.link.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-cursor="OPEN"
+              >
+                <T value={infra.open} /> / {node.link.label}
+                <Arrow />
+              </a>
+            ) : null}
+          </aside>
+        </div>
+
+        <div className="system-live">
+          <span className="mono">
+            <T value={infra.live} />
+          </span>
+          <Health health={health} compact />
+        </div>
+      </section>
+
+      <section className="chapter engineering" id="engineering" data-channel="engineering">
+        <ChapterHead code="03" title={engineering.title} note={engineering.note} />
+
+        <div className="eng-ticker" aria-hidden="true">
+          <div className="eng-ticker-track">
+            {[0, 1].map((copy) => (
+              <div className="eng-ticker-row" key={copy}>
+                {engineering.ticker.map((word) => (
+                  <span key={`${copy}-${word}`}>
+                    {word}
+                    <span className="ticker-sep">+</span>
+                  </span>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="ledger" data-reveal>
+          {engineering.groups.map((group) => (
+            <div className="ledger-row" key={group.name.en}>
+              <span className="ledger-index mono">{group.index}</span>
+              <h3 className="ledger-name">
+                <T value={group.name} />
+              </h3>
+              <ul className="ledger-items">
+                {group.items.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+              <span className="ledger-note">
+                <T value={group.note} />
+              </span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section className="chapter services" id="services" data-channel="services">
+        <Services services={services} engagement={engagement} />
+      </section>
+
+      <section className="chapter about" id="about" data-channel="about">
+        <ChapterHead code="05" title={about.title} />
+
+        <div className="about-statement" data-reveal>
+          <p>
+            <T value={about.statement} />
+          </p>
+        </div>
+
+        <div className="about-grid">
+          <div className="about-copy" data-reveal>
+            {about.paragraphs.map((paragraph) => (
+              <p key={paragraph.en}>
+                <T value={paragraph} />
+              </p>
+            ))}
+            <dl className="about-facts">
+              {about.facts.map((fact) => (
+                <div key={fact.label.en}>
+                  <dt>{fact.value}</dt>
+                  <dd>
+                    <T value={fact.label} />
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+
+          <div className="about-principles">
+            {about.principles.map((principle) => (
+              <div className="principle" key={principle.title.en} data-reveal>
+                <span className="principle-index mono">{principle.index}</span>
+                <h3>
+                  <T value={principle.title} />
+                </h3>
+                <p>
+                  <T value={principle.text} />
+                </p>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="track-record" data-reveal>
+          <span className="track-record-label mono">TRACK RECORD</span>
+          <ul>
+            {about.experience.map((item) => (
+              <li key={item.title.en}>
+                <h4>
+                  <T value={item.title} />
+                </h4>
+                <p>
+                  <T value={item.text} />
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section className="chapter cv" id="cv" data-channel="cv">
+        <CV cv={cv} />
+      </section>
+
+      <section className="chapter contact" id="contact" data-channel="contact">
+        <div className="contact-head mono">
+          <span>CH.07 / UPLINK</span>
+          <span className="contact-live">
+            <span className="status-dot status-dot--small" aria-hidden="true" />
+            <T value={ui.available} />
+          </span>
+        </div>
+
+        <h2 className="contact-title" data-reveal>
+          {contact.lines.map((line, index) => (
+            <span
+              key={line.en}
+              className={index === 2 ? 'contact-line contact-line--accent' : 'contact-line'}
+            >
+              <T value={line} />
+            </span>
+          ))}
+        </h2>
+
+        <div className="contact-lower">
+          <p className="contact-lead">
+            <T value={contact.lead} />
+          </p>
+          <div className="contact-links">
+            {contacts.map((item, index) => (
+              <a
+                className="contact-link"
+                key={item.id}
+                href={item.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-cursor="OPEN"
+              >
+                <span className="contact-link-index mono">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                <span className="contact-link-label">{item.label}</span>
+                <span className="contact-link-handle mono">{item.handle}</span>
+                <Arrow />
+              </a>
+            ))}
+          </div>
+        </div>
+
+        <Link className="contact-cta" to="/#work" data-cursor="CH.01">
+          <span className="mono">BACK TO CH.01</span>
+          <span className="contact-cta-text">
+            <T value={workCopy.title} />
+          </span>
+          <Arrow />
+        </Link>
+      </section>
     </main>
   );
 }

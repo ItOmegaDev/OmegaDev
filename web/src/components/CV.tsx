@@ -44,77 +44,79 @@ export default function CV({ cv: cvData }: CVProps) {
       <SectionHead index="06" title={cvData.title} note={cvData.note} />
 
       <div className="cv-content">
-        <div className="cv-identity" data-reveal>
-          <h3>{cvData.identity.name}</h3>
-          <p className="cv-title">
-            <T value={cvData.identity.title} />
-          </p>
-          <p className="cv-subtitle">
-            <T value={cvData.identity.subtitle} />
-          </p>
-          <dl className="cv-meta">
-            <div>
-              <dt>
-                <T value={{ uk: 'Локація', en: 'Location' }} />
-              </dt>
-              <dd>
-                <T value={cvData.identity.location} />
-              </dd>
-            </div>
-            <div>
-              <dt>
-                <T value={{ uk: 'Вік', en: 'Age' }} />
-              </dt>
-              <dd>{cvData.identity.age}</dd>
-            </div>
-            <div>
-              <dt>
-                <T value={{ uk: 'Статус', en: 'Status' }} />
-              </dt>
-              <dd>
-                <span className="status-dot status-dot--small" aria-hidden="true" />
-                <T value={cvData.identity.status} />
-              </dd>
-            </div>
-          </dl>
-        </div>
-
         <div className="cv-timeline" ref={timelineRef} data-reveal>
           {cvData.timeline.map((entry, index) => (
             <CVTimelineItem key={entry.year} entry={entry} index={index} visible={visibleItems.has(index) || reduced} />
           ))}
         </div>
 
-        <div className="cv-stack-section" data-reveal>
-          <h4>
-            <T value={{ uk: 'Стек', en: 'Stack' }} />
-          </h4>
-          <div className="cv-stack-cloud">
-            {cvData.stack.map((item) => (
-              <span key={item} className="cv-stack-chip">{item}</span>
+        <aside className="cv-aside">
+          <div className="cv-identity" data-reveal>
+            <h3>{cvData.identity.name}</h3>
+            <p className="cv-title">
+              <T value={cvData.identity.title} />
+            </p>
+            <p className="cv-subtitle">
+              <T value={cvData.identity.subtitle} />
+            </p>
+            <dl className="cv-meta">
+              <div>
+                <dt>
+                  <T value={{ uk: 'Локація', en: 'Location' }} />
+                </dt>
+                <dd>
+                  <T value={cvData.identity.location} />
+                </dd>
+              </div>
+              <div>
+                <dt>
+                  <T value={{ uk: 'Вік', en: 'Age' }} />
+                </dt>
+                <dd>{cvData.identity.age}</dd>
+              </div>
+              <div>
+                <dt>
+                  <T value={{ uk: 'Статус', en: 'Status' }} />
+                </dt>
+                <dd>
+                  <span className="status-dot status-dot--small" aria-hidden="true" />
+                  <T value={cvData.identity.status} />
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          <div className="cv-stack-section" data-reveal>
+            <h4>
+              <T value={{ uk: 'Стек', en: 'Stack' }} />
+            </h4>
+            <div className="cv-stack-cloud">
+              {cvData.stack.map((item) => (
+                <span key={item} className="cv-stack-chip">{item}</span>
+              ))}
+            </div>
+          </div>
+
+          <div className="cv-education" data-reveal>
+            <h4>
+              <T value={{ uk: 'Освіта', en: 'Education' }} />
+            </h4>
+            <p>
+              <T value={cvData.education} />
+            </p>
+          </div>
+
+          <div className="cv-facts" data-reveal>
+            {cvData.facts.map((fact) => (
+              <div key={fact.label.en} className="cv-fact">
+                <dt>{fact.value}</dt>
+                <dd>
+                  <T value={fact.label} />
+                </dd>
+              </div>
             ))}
           </div>
-        </div>
-
-        <div className="cv-education" data-reveal>
-          <h4>
-            <T value={{ uk: 'Освіта', en: 'Education' }} />
-          </h4>
-          <p>
-            <T value={cvData.education} />
-          </p>
-        </div>
-
-        <div className="cv-facts" data-reveal>
-          {cvData.facts.map((fact) => (
-            <div key={fact.label.en} className="cv-fact">
-              <dt>{fact.value}</dt>
-              <dd>
-                <T value={fact.label} />
-              </dd>
-            </div>
-          ))}
-        </div>
+        </aside>
       </div>
     </>
   );
