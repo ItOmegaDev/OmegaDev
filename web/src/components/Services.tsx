@@ -26,15 +26,18 @@ export default function Services({ services, engagement }: ServicesProps) {
                 <T value={service.name} />
               </h3>
               <div className="service-price">
-                <span className="service-amount">${service.price}</span>
+                <span className="service-amount">
+                  {service.price.to === undefined ? (
+                    <span className="service-from">
+                      <T value={{ uk: 'від', en: 'from' }} />{' '}
+                    </span>
+                  ) : null}
+                  ${service.price.from}
+                  {service.price.to === undefined ? null : <>-{service.price.to}</>}
+                </span>
                 <span className="service-term">
                   <T value={service.term} />
                 </span>
-                {service.monthly && (
-                  <span className="service-monthly mono">
-                    <T value={{ uk: '/міс', en: '/mo' }} />
-                  </span>
-                )}
               </div>
             </header>
             <p className="service-description">

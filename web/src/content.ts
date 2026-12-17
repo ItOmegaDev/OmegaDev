@@ -40,7 +40,8 @@ export type Service = {
   id: string;
   name: Localized;
   description: Localized;
-  price: number;
+  /** A range is from-to, a single number is the floor ("від $300"). */
+  price: { from: number; to?: number };
   term: Localized;
   includes: Localized[];
   monthly?: boolean;
@@ -445,11 +446,11 @@ export const services: Service[] = [
     id: 'landing',
     name: { uk: 'Лендинг', en: 'Landing page' },
     description: {
-      uk: 'Промо-сторінка з логікою переконання: офер, переваги, соцдокази, заклики до дії.',
-      en: 'A promotional page built to persuade: offer, benefits, social proof, calls to action.',
+      uk: 'Односторінковий сайт із адаптивністю, SEO та деплоєм.',
+      en: 'A single-page site with responsive layout, SEO and deployment.',
     },
-    price: 60,
-    term: { uk: '2-4 дні', en: '2-4 days' },
+    price: { from: 100, to: 150 },
+    term: { uk: '3-5 днів', en: '3-5 days' },
     includes: [
       { uk: 'Структура і копірайт під офер', en: 'Structure and copywriting for the offer' },
       { uk: 'Адаптивна верстка (mobile-first)', en: 'Responsive layout (mobile-first)' },
@@ -461,11 +462,11 @@ export const services: Service[] = [
     id: 'api',
     name: { uk: 'REST API + база', en: 'REST API + database' },
     description: {
-      uk: 'Серверна логіка, схема даних, авторизація, валідація, документація ендпоінтів.',
-      en: 'Server logic, data schema, authorization, validation, endpoint documentation.',
+      uk: 'API, база даних, авторизація, валідація, документація.',
+      en: 'API, database, authorization, validation, documentation.',
     },
-    price: 90,
-    term: { uk: '4-7 днів', en: '4-7 days' },
+    price: { from: 150, to: 250 },
+    term: { uk: '5-8 днів', en: '5-8 days' },
     includes: [
       { uk: 'Схема даних (PostgreSQL/MongoDB) + міграції', en: 'Data schema (PostgreSQL/MongoDB) + migrations' },
       { uk: 'JWT auth (access/refresh, httpOnly cookies)', en: 'JWT auth (access/refresh, httpOnly cookies)' },
@@ -477,11 +478,11 @@ export const services: Service[] = [
     id: 'app',
     name: { uk: 'Вебзастосунок', en: 'Web application' },
     description: {
-      uk: 'Кастомний функціонал: кабінети, ролі, адмін-панель, інтеграції зі сторонніми API.',
-      en: 'Custom functionality: accounts, roles, admin panel, third-party API integrations.',
+      uk: 'Кастомний функціонал, RBAC, frontend, backend, деплой.',
+      en: 'Custom functionality, RBAC, frontend, backend, deployment.',
     },
-    price: 150,
-    term: { uk: '7-14 днів', en: '7-14 days' },
+    price: { from: 300 },
+    term: { uk: '10-20 днів', en: '10-20 days' },
     includes: [
       { uk: 'Архітектура + схема даних + RBAC', en: 'Architecture + data schema + RBAC' },
       { uk: 'React/Next.js фронтенд + TypeScript', en: 'React/Next.js frontend + TypeScript' },
@@ -496,7 +497,7 @@ export const services: Service[] = [
       uk: 'Оновлення, бекапи, дрібні доробки, контроль що все працює.',
       en: 'Updates, backups, small improvements, keeping things healthy.',
     },
-    price: 15,
+    price: { from: 25 },
     term: { uk: 'щомісяця', en: 'per month' },
     monthly: true,
     includes: [

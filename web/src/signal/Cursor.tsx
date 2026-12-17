@@ -2,14 +2,14 @@ import { useEffect, useRef } from 'react';
 import { signal } from './engine';
 
 /**
- * A measurement probe instead of a pointer. Crosshair, live coordinates and a
- * contextual label read from `data-cursor` on whatever is underneath.
+ * A measurement probe instead of a pointer: crosshair plus a contextual label
+ * read from `data-cursor` on whatever is underneath. The label flips to the
+ * other side near the viewport edge, so it never leaves the screen.
  *
  * Only mounts for precise pointers; touch devices keep their native behaviour.
  */
 export default function Cursor() {
   const probeRef = useRef<HTMLDivElement | null>(null);
-  const coordRef = useRef<HTMLSpanElement | null>(null);
   const labelRef = useRef<HTMLSpanElement | null>(null);
 
   useEffect(() => {
@@ -18,9 +18,8 @@ export default function Cursor() {
 
     const root = document.documentElement;
     const probe = probeRef.current;
-    const coord = coordRef.current;
     const label = labelRef.current;
-    if (!probe || !coord || !label) return;
+    if (!probe || !label) return;
 
     root.classList.add('probe-on');
 
@@ -37,8 +36,11 @@ export default function Cursor() {
       x += (targetX - x) * k;
       y += (targetY - y) * k;
       probe.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
-      const next = `${String(Math.round(x)).padStart(4, '0')} / ${String(Math.round(y)).padStart(4, '0')}`;
-      if (coord.textContent !== next) coord.textContent = next;
+      // Keep the label inside the viewport: flip it instead of clipping it.
+      const flipX = x > window.innerWidth - 180;
+      const flipY = y > window.innerHeight - 60;
+      if (flipX !== probe.classList.contains('is-flip-x')) probe.classList.toggle('is-flip-x', flipX);
+      if (flipY !== probe.classList.contains('is-flip-y')) probe.classList.toggle('is-flip-y', flipY);
       frame = window.requestAnimationFrame(render);
     };
 
@@ -105,7 +107,6 @@ export default function Cursor() {
       <span className="probe-v" />
       <span className="probe-dot" />
       <span className="probe-readout mono">
-        <span ref={coordRef}>0000 / 0000</span>
         <span className="probe-label" ref={labelRef} />
       </span>
     </div>

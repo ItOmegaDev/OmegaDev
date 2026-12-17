@@ -9,7 +9,7 @@
   --signal: #ff4d2e;
   --accent: var(--signal);
   --accent-soft: rgba(255, 77, 46, 0.14);
-  --grid: rgba(242, 242, 242, 0.06);
+  --grid: rgba(244, 244, 245, 0.09);
   --bezel-h: 58px;
   --tape-h: 26px;
   --probe: 0;
@@ -143,7 +143,7 @@ main {
   gap: 10px;
   width: max-content;
   font-family: var(--font-mono);
-  font-size: 0.78rem;
+  font-size: 0.84rem;
   font-weight: 500;
   letter-spacing: 0.34em;
   text-transform: uppercase;
@@ -167,7 +167,7 @@ main {
   display: flex;
   align-items: baseline;
   gap: 10px;
-  font-size: 0.6rem;
+  font-size: 0.62rem;
   letter-spacing: 0.2em;
   white-space: nowrap;
 }
@@ -198,7 +198,7 @@ main {
   padding: 0 9px;
   border: 1px solid var(--line);
   font-family: var(--font-mono);
-  font-size: 0.6rem;
+  font-size: 0.62rem;
   letter-spacing: 0.12em;
   color: var(--muted);
   transition: color 0.2s var(--ease), border-color 0.2s var(--ease), background-color 0.2s var(--ease);
@@ -236,7 +236,7 @@ main {
   height: var(--tape-h);
   border-top: 1px solid var(--line);
   background: color-mix(in srgb, var(--bg) 88%, transparent);
-  font-size: 0.53rem;
+  font-size: 0.62rem;
   letter-spacing: 0.16em;
   color: var(--faint);
   overflow: hidden;
@@ -281,7 +281,7 @@ main {
 
 .rail {
   position: fixed;
-  left: max(10px, calc(var(--gutter) * 0.5 - 16px));
+  left: 10px;
   top: 50%;
   z-index: 45;
   display: flex;
@@ -289,13 +289,14 @@ main {
   gap: 9px;
   /* The rail is a fixed strip over the film; its own ground keeps moving
      frames from colliding with the tick numbers. */
-  padding: 10px 58px 10px 2px;
-  background: linear-gradient(to right, var(--bg) 0 30%, transparent 100%);
+  /* Own ground so moving film frames do not read through the ticks. */
+  padding: 10px 46px 10px 2px;
+  background: linear-gradient(to right, var(--bg) 0 86%, transparent 100%);
   transform: translateY(-50%);
 }
 
 .rail-cap {
-  font-size: 0.48rem;
+  font-size: 0.62rem;
   letter-spacing: 0.2em;
   color: color-mix(in srgb, var(--faint) 55%, transparent);
   padding-left: 1px;
@@ -316,7 +317,7 @@ main {
 }
 
 .rail-num {
-  font-size: 0.5rem;
+  font-size: 0.62rem;
   letter-spacing: 0.1em;
   color: var(--faint);
   transition: color 0.3s var(--ease);
@@ -326,7 +327,7 @@ main {
   position: absolute;
   left: 38px;
   padding: 2px 6px;
-  font-size: 0.46rem;
+  font-size: 0.62rem;
   letter-spacing: 0.18em;
   color: var(--muted);
   background: color-mix(in srgb, var(--bg) 92%, transparent);
@@ -380,7 +381,7 @@ main {
   align-items: center;
   flex-wrap: wrap;
   gap: 10px;
-  font-size: 0.57rem;
+  font-size: 0.62rem;
   letter-spacing: 0.18em;
   color: var(--faint);
 }
@@ -406,7 +407,8 @@ main {
   flex-direction: column;
   align-items: flex-start;
   gap: 0.02em;
-  font-size: clamp(3.1rem, 11vw, 10.6rem);
+  max-width: 100%;
+  font-size: clamp(2.35rem, 9.1vw, 9.4rem);
   font-weight: 500;
   line-height: 0.86;
   letter-spacing: -0.045em;
@@ -452,7 +454,7 @@ main {
   display: flex;
   align-items: center;
   gap: 14px;
-  font-size: 0.52rem;
+  font-size: 0.62rem;
   letter-spacing: 0.2em;
   color: var(--faint);
 }
@@ -522,7 +524,7 @@ main {
   align-items: center;
   gap: 8px;
   padding-top: 0.9em;
-  font-size: 0.6rem;
+  font-size: 0.62rem;
   letter-spacing: 0.2em;
   color: var(--signal);
 }
@@ -555,7 +557,7 @@ main {
 }
 
 .ch-note {
-  font-size: 0.88rem;
+  font-size: 0.94rem;
   line-height: 1.65;
   color: var(--muted);
   max-width: 34ch;
@@ -591,7 +593,7 @@ main {
 }
 
 .section-index {
-  font-size: 0.6rem;
+  font-size: 0.62rem;
   letter-spacing: 0.2em;
   color: var(--signal);
 }
@@ -663,23 +665,39 @@ main {
 
 .records {
   border-top: var(--hair);
+  /* The accent bar lives at -14px and hover scales the row a hair; neither
+     should ever reach the page edge. */
+  padding-inline: 14px;
+  margin-inline: -14px;
+  overflow: clip;
 }
 
 .record {
   position: relative;
   display: grid;
-  grid-template-columns: 56px minmax(0, 1fr) minmax(0, 280px) 62px 34px;
+  grid-template-columns: 56px minmax(0, 1fr) minmax(0, 300px) 88px 34px;
   gap: clamp(16px, 3vw, 44px);
   align-items: center;
-  padding: 26px 0;
+  padding: 26px 14px;
+  margin-inline: -14px;
+  transform-origin: left center;
   border-bottom: var(--hair);
-  transition: color 0.3s var(--ease);
+  transition:
+    color 0.3s var(--ease),
+    transform 0.4s var(--ease-out),
+    background-color 0.3s var(--ease);
+}
+
+.record:hover,
+.record:focus-visible {
+  transform: scale(1.012);
+  background: color-mix(in srgb, var(--surface) 72%, transparent);
 }
 
 .record::before {
   content: '';
   position: absolute;
-  left: -14px;
+  left: 0;
   top: 14%;
   bottom: 14%;
   width: 2px;
@@ -695,7 +713,7 @@ main {
 }
 
 .record-idx {
-  font-size: 0.62rem;
+  font-size: 0.72rem;
   letter-spacing: 0.16em;
   color: var(--faint);
 }
@@ -721,7 +739,7 @@ main {
 }
 
 .record-summary {
-  font-size: 0.82rem;
+  font-size: 0.88rem;
   line-height: 1.5;
   color: var(--faint);
   max-width: 72ch;
@@ -744,7 +762,7 @@ main {
 }
 
 .record-stack {
-  font-size: 0.53rem;
+  font-size: 0.62rem;
   letter-spacing: 0.14em;
   color: var(--faint);
 }
@@ -753,15 +771,16 @@ main {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 0.5rem;
+  font-size: 0.62rem;
   color: var(--muted);
 }
 
 .record-year {
-  font-size: 0.6rem;
+  font-size: 0.62rem;
   letter-spacing: 0.14em;
   color: var(--faint);
   text-align: right;
+  white-space: nowrap;
 }
 
 .record-go {
@@ -781,97 +800,35 @@ main {
   height: 18px;
 }
 
+.record-hint {
+  position: absolute;
+  right: 14px;
+  bottom: 12px;
+  font-size: 0.62rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--signal);
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.3s var(--ease), transform 0.3s var(--ease-out);
+  pointer-events: none;
+}
+
+.record:hover .record-hint,
+.record:focus-visible .record-hint {
+  opacity: 1;
+  transform: none;
+}
+
 .records-foot {
   display: flex;
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
   padding-top: 16px;
-  font-size: 0.52rem;
+  font-size: 0.62rem;
   letter-spacing: 0.18em;
   color: var(--faint);
-}
-
-.record-peek {
-  position: fixed;
-  top: 0;
-  left: 0;
-  z-index: 30;
-  width: 330px;
-  aspect-ratio: 16 / 10;
-  border: 1px solid var(--line-strong);
-  background: var(--surface);
-  overflow: hidden;
-  pointer-events: none;
-  opacity: 0;
-  transform: translate3d(-999px, 0, 0);
-  transition: opacity 0.25s var(--ease);
-}
-
-.record-peek.is-live {
-  opacity: 1;
-}
-
-.record-peek img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.record-peek--path {
-  background:
-    repeating-linear-gradient(to right, var(--line) 0 1px, transparent 1px 33px),
-    repeating-linear-gradient(to bottom, var(--line) 0 1px, transparent 1px 33px),
-    var(--bg-soft);
-}
-
-.peek-path {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  height: 100%;
-  padding: 14px 16px;
-}
-
-.peek-cap {
-  font-size: 0.48rem;
-  letter-spacing: 0.22em;
-  color: var(--faint);
-}
-
-.peek-steps {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-.peek-steps li {
-  display: grid;
-  grid-template-columns: 22px minmax(0, 1fr);
-  gap: 8px;
-  align-items: center;
-  padding: 7px 0;
-  border-top: 1px solid var(--line);
-}
-
-.peek-steps li:last-child {
-  border-bottom: 1px solid var(--line);
-}
-
-.peek-idx {
-  font-size: 0.46rem;
-  letter-spacing: 0.14em;
-  color: var(--signal);
-}
-
-.peek-step {
-  font-size: 0.56rem;
-  letter-spacing: 0.14em;
-  color: var(--text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* Contact ----------------------------------------------------------------- */
@@ -881,7 +838,7 @@ main {
   justify-content: space-between;
   gap: 18px;
   flex-wrap: wrap;
-  font-size: 0.56rem;
+  font-size: 0.62rem;
   letter-spacing: 0.2em;
   color: var(--faint);
   padding-bottom: 28px;
@@ -925,7 +882,7 @@ main {
 }
 
 .contact-cta .mono {
-  font-size: 0.52rem;
+  font-size: 0.62rem;
   letter-spacing: 0.18em;
 }
 
@@ -975,7 +932,7 @@ main {
 .plate-k {
   display: block;
   padding-bottom: 16px;
-  font-size: 0.52rem;
+  font-size: 0.62rem;
   letter-spacing: 0.2em;
   color: var(--faint);
 }
@@ -990,7 +947,7 @@ main {
   display: flex;
   align-items: baseline;
   gap: 12px;
-  font-size: 0.92rem;
+  font-size: 1rem;
   color: var(--muted);
   transition: color 0.25s var(--ease);
 }
@@ -1000,14 +957,14 @@ main {
 }
 
 .plate-col a .mono {
-  font-size: 0.52rem;
+  font-size: 0.62rem;
   color: var(--faint);
 }
 
 .plate-handle {
   margin-left: auto;
   font-family: var(--font-mono);
-  font-size: 0.6rem;
+  font-size: 0.62rem;
   letter-spacing: 0.06em;
   color: var(--faint);
   text-transform: none;
@@ -1017,14 +974,14 @@ main {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  font-size: 0.56rem;
+  font-size: 0.62rem;
 }
 
 .plate-top {
   display: inline-flex;
   gap: 8px;
   margin-top: 18px;
-  font-size: 0.56rem;
+  font-size: 0.62rem;
   color: var(--muted);
 }
 
@@ -1036,7 +993,7 @@ main {
   margin-top: clamp(32px, 5vw, 56px);
   padding-top: 16px;
   border-top: var(--hair);
-  font-size: 0.5rem;
+  font-size: 0.62rem;
   letter-spacing: 0.16em;
   color: var(--faint);
 }
@@ -1081,7 +1038,7 @@ main {
 
 .palette-caret {
   color: var(--signal);
-  font-size: 0.8rem;
+  font-size: 0.86rem;
 }
 
 .palette-input {
@@ -1091,7 +1048,7 @@ main {
   border: 0;
   outline: none;
   font-family: var(--font-mono);
-  font-size: 0.95rem;
+  font-size: 1rem;
   letter-spacing: 0.02em;
   color: var(--text);
 }
@@ -1103,7 +1060,7 @@ main {
 .palette-bar kbd {
   padding: 2px 6px;
   border: 1px solid var(--line);
-  font-size: 0.5rem;
+  font-size: 0.62rem;
   letter-spacing: 0.12em;
   color: var(--faint);
 }
@@ -1117,7 +1074,7 @@ main {
 
 .palette-empty {
   padding: 22px 18px;
-  font-size: 0.6rem;
+  font-size: 0.62rem;
   letter-spacing: 0.16em;
   color: var(--faint);
 }
@@ -1140,19 +1097,19 @@ main {
 }
 
 .palette-code {
-  font-size: 0.55rem;
+  font-size: 0.62rem;
   letter-spacing: 0.14em;
   color: var(--signal);
 }
 
 .palette-group {
-  font-size: 0.5rem;
+  font-size: 0.62rem;
   letter-spacing: 0.16em;
   color: var(--faint);
 }
 
 .palette-label {
-  font-size: 0.95rem;
+  font-size: 1rem;
   letter-spacing: -0.01em;
   white-space: nowrap;
   overflow: hidden;
@@ -1160,7 +1117,7 @@ main {
 }
 
 .palette-hint {
-  font-size: 0.52rem;
+  font-size: 0.62rem;
   letter-spacing: 0.06em;
   color: var(--faint);
   text-transform: none;
@@ -1175,7 +1132,7 @@ main {
   gap: 18px;
   padding: 10px 16px;
   border-top: 1px solid var(--line);
-  font-size: 0.5rem;
+  font-size: 0.62rem;
   letter-spacing: 0.14em;
   color: var(--faint);
 }
@@ -1270,7 +1227,7 @@ html.probe-on textarea {
   padding: 3px 6px;
   border: 1px solid var(--line);
   background: color-mix(in srgb, var(--bg) 88%, transparent);
-  font-size: 0.47rem;
+  font-size: 0.62rem;
   letter-spacing: 0.14em;
   color: var(--muted);
   opacity: 0;
@@ -1280,6 +1237,16 @@ html.probe-on textarea {
 
 .probe.is-hot .probe-readout {
   opacity: 1;
+}
+
+.probe.is-flip-x .probe-readout {
+  left: auto;
+  right: 16px;
+}
+
+.probe.is-flip-y .probe-readout {
+  top: auto;
+  bottom: 13px;
 }
 
 .probe-label {
@@ -1299,9 +1266,10 @@ html.probe-on textarea {
 }
 
 .film-head {
+  /* Left gutter clears the fixed channel rail that sits over the film. */
   max-width: var(--page);
   margin: 0 auto;
-  padding: clamp(26px, 4vw, 48px) var(--gutter) 0;
+  padding: clamp(26px, 4vw, 48px) var(--gutter) 0 calc(var(--gutter) + 56px);
 }
 
 .film-head-top {
@@ -1309,7 +1277,7 @@ html.probe-on textarea {
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
-  font-size: 0.55rem;
+  font-size: 0.62rem;
   letter-spacing: 0.18em;
   color: var(--faint);
   padding-bottom: 22px;
@@ -1374,7 +1342,7 @@ html.probe-on textarea {
   gap: 7px;
   padding: 4px 8px;
   border: 1px solid var(--line);
-  font-size: 0.51rem;
+  font-size: 0.62rem;
   letter-spacing: 0.12em;
   color: var(--muted);
 }
@@ -1386,7 +1354,7 @@ html.probe-on textarea {
   margin-top: 22px;
   padding-bottom: 4px;
   border-bottom: 1px solid var(--line-strong);
-  font-size: 0.56rem;
+  font-size: 0.62rem;
   letter-spacing: 0.14em;
   color: var(--text);
 }
@@ -1414,7 +1382,7 @@ html.probe-on textarea {
   position: absolute;
   left: 10px;
   bottom: 8px;
-  font-size: 0.48rem;
+  font-size: 0.62rem;
   letter-spacing: 0.16em;
   color: var(--muted);
   background: color-mix(in srgb, var(--bg) 80%, transparent);
@@ -1447,7 +1415,7 @@ html.probe-on textarea {
 
 .plate-fig,
 .plate-cap {
-  font-size: 0.5rem;
+  font-size: 0.62rem;
   letter-spacing: 0.2em;
   color: var(--faint);
 }
@@ -1478,13 +1446,13 @@ html.probe-on textarea {
 }
 
 .plate-chain-idx {
-  font-size: 0.48rem;
+  font-size: 0.62rem;
   letter-spacing: 0.16em;
   color: var(--signal);
 }
 
 .plate-chain-step {
-  font-size: 0.68rem;
+  font-size: 0.78rem;
   letter-spacing: 0.16em;
   color: var(--text);
 }
@@ -1495,7 +1463,7 @@ html.probe-on textarea {
   gap: 12px;
   padding: 14px 0;
   border-top: var(--hair);
-  font-size: 0.52rem;
+  font-size: 0.62rem;
   letter-spacing: 0.2em;
   color: var(--faint);
 }
@@ -1573,7 +1541,7 @@ html.probe-on textarea {
   gap: 12px;
   padding-bottom: 10px;
   border-bottom: var(--hair);
-  font-size: 0.52rem;
+  font-size: 0.62rem;
   letter-spacing: 0.18em;
   color: var(--faint);
 }
@@ -1630,7 +1598,7 @@ html.probe-on textarea {
 }
 
 .frame-metrics dt {
-  font-size: 0.52rem;
+  font-size: 0.62rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--faint);
@@ -1638,7 +1606,7 @@ html.probe-on textarea {
 
 .frame-metrics dd {
   margin: 0;
-  font-size: 1rem;
+  font-size: 1.08rem;
   color: var(--text);
 }
 
@@ -1666,7 +1634,7 @@ html.probe-on textarea {
 }
 
 .frame-row dt {
-  font-size: 0.52rem;
+  font-size: 0.62rem;
   letter-spacing: 0.14em;
   color: var(--faint);
   text-transform: uppercase;
@@ -1674,7 +1642,7 @@ html.probe-on textarea {
 
 .frame-row dd {
   margin: 0;
-  font-size: 0.84rem;
+  font-size: 0.9rem;
   line-height: 1.45;
   color: var(--text);
 }
@@ -1708,7 +1676,7 @@ html.probe-on textarea {
 }
 
 .frame-caption {
-  font-size: 0.47rem;
+  font-size: 0.62rem;
   letter-spacing: 0.12em;
   color: var(--faint);
   text-transform: none;
@@ -1730,7 +1698,7 @@ html.probe-on textarea {
 }
 
 .frame-next-k {
-  font-size: 0.52rem;
+  font-size: 0.62rem;
   letter-spacing: 0.18em;
   color: var(--faint);
 }
@@ -1756,7 +1724,7 @@ html.probe-on textarea {
 }
 
 .frame-back {
-  font-size: 0.52rem;
+  font-size: 0.62rem;
   letter-spacing: 0.14em;
   color: var(--faint);
 }
@@ -1770,7 +1738,7 @@ html.probe-on textarea {
 }
 
 .film-hud-counter {
-  font-size: 0.56rem;
+  font-size: 0.62rem;
   letter-spacing: 0.16em;
   color: var(--faint);
 }
@@ -1854,7 +1822,7 @@ html.probe-on textarea {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.56rem;
+  font-size: 0.62rem;
   letter-spacing: 0.16em;
   color: var(--muted);
 }
@@ -1874,7 +1842,7 @@ html.probe-on textarea {
 }
 
 .film-foot-next .mono {
-  font-size: 0.5rem;
+  font-size: 0.62rem;
   letter-spacing: 0.16em;
 }
 
@@ -1905,7 +1873,7 @@ html.probe-on textarea {
 }
 
 .lost-code {
-  font-size: 0.55rem;
+  font-size: 0.62rem;
   letter-spacing: 0.2em;
   color: var(--signal);
 }
@@ -1928,7 +1896,7 @@ html.probe-on textarea {
   margin-top: 12px;
   padding-top: 16px;
   border-top: var(--hair);
-  font-size: 0.56rem;
+  font-size: 0.62rem;
   letter-spacing: 0.16em;
   color: var(--text);
 }
@@ -1938,6 +1906,10 @@ html.probe-on textarea {
 @media (max-width: 1240px) {
   .rail {
     display: none;
+  }
+
+  .film-head {
+    padding-left: var(--gutter);
   }
 }
 
@@ -2118,7 +2090,7 @@ html.probe-on textarea {
 }
 
 @media (hover: none) {
-  .record-peek {
+  .record-hint {
     display: none;
   }
 }

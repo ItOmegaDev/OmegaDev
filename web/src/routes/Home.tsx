@@ -261,24 +261,10 @@ function Health({
 
 /* Page --------------------------------------------------------------------- */
 
-/** Hover preview: a real capture when one exists, the data path otherwise. */
-type Peek =
-  | { kind: 'shot'; src: string }
-  | { kind: 'path'; steps: string[] };
-
-function peekFor(project: (typeof projects)[number]): Peek | null {
-  const shot = project.images[0];
-  if (shot) return { kind: 'shot', src: shot };
-  if (project.chain && project.chain.length > 0) return { kind: 'path', steps: project.chain };
-  return null;
-}
-
 export default function Home() {
   const { lang } = useSite();
   const [activeNode, setActiveNode] = useState('edge');
   const clock = useClock();
-  const [peek, setPeek] = useState<Peek | null>(null);
-  const peekRef = useRef<HTMLDivElement | null>(null);
   const [health, setHealth] = useState<{
     status: 'checking' | 'ok' | 'down';
     db: 'up' | 'down' | 'unknown';
@@ -306,31 +292,6 @@ export default function Home() {
   useEffect(() => {
     document.title = titleByLang[lang];
   }, [lang]);
-
-  // The case preview is glued to the pointer, painted outside React state.
-  useEffect(() => {
-    if (!peek) return;
-    const node = peekRef.current;
-    if (!node) return;
-    let frame = 0;
-    let x = window.innerWidth / 2;
-    let y = window.innerHeight / 2;
-    const onMove = (event: PointerEvent) => {
-      x = event.clientX;
-      y = event.clientY;
-      if (frame) return;
-      frame = window.requestAnimationFrame(() => {
-        frame = 0;
-        node.style.transform = `translate3d(${x + 26}px, ${y - 90}px, 0)`;
-      });
-    };
-    node.style.transform = `translate3d(${x + 26}px, ${y - 90}px, 0)`;
-    window.addEventListener('pointermove', onMove, { passive: true });
-    return () => {
-      window.cancelAnimationFrame(frame);
-      window.removeEventListener('pointermove', onMove);
-    };
-  }, [peek]);
 
   const onNodeKey = (event: ReactKeyboardEvent<HTMLButtonElement>, id: string) => {
     if (event.key === 'Enter' || event.key === ' ') {
@@ -444,10 +405,6 @@ export default function Home() {
               href={`/work/${project.id}`}
               data-reveal
               data-cursor="INSPECT"
-              onPointerEnter={() => setPeek(peekFor(project))}
-              onPointerLeave={() => setPeek(null)}
-              onFocus={() => setPeek(peekFor(project))}
-              onBlur={() => setPeek(null)}
             >
               <span className="record-idx mono">{project.index}</span>
               <span className="record-main">
@@ -467,35 +424,20 @@ export default function Home() {
               <span className="record-go" aria-hidden="true">
                 <Arrow />
               </span>
+              <span className="record-hint mono" aria-hidden="true">
+                <T value={{ uk: 'Дивитись кейс', en: 'Open case' }} />
+              </span>
             </a>
           ))}
         </div>
 
         <div className="records-foot mono">
           <span>04 / RECORDS</span>
-          <span>HOVER TO PREVIEW · CLICK TO INSPECT</span>
+          <span>
+            <T value={{ uk: 'НАВЕДИ, ЩОБ ВІДКРИТИ', en: 'HOVER TO INSPECT' }} />
+          </span>
         </div>
 
-        <div
-          className={`record-peek${peek ? ' is-live' : ''}${peek?.kind === 'path' ? ' record-peek--path' : ''}`}
-          ref={peekRef}
-          aria-hidden="true"
-        >
-          {peek?.kind === 'shot' ? <img src={peek.src} alt="" loading="lazy" /> : null}
-          {peek?.kind === 'path' ? (
-            <div className="peek-path">
-              <span className="mono peek-cap">DATA PATH</span>
-              <ol className="peek-steps">
-                {peek.steps.map((step, index) => (
-                  <li key={step}>
-                    <span className="mono peek-idx">{String(index + 1).padStart(2, '0')}</span>
-                    <span className="mono peek-step">{step}</span>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          ) : null}
-        </div>
       </section>
 
       <section className="chapter system" id="system" data-channel="system">
