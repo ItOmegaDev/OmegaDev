@@ -62,6 +62,9 @@ html[data-theme='light'] {
 }
 
 html {
+  /* 18px root: every rem token scales with it, so the whole readout is legible
+     without touching each component. */
+  font-size: 112.5%;
   -webkit-text-size-adjust: 100%;
   scroll-behavior: smooth;
   scroll-padding-top: 76px;
@@ -78,7 +81,7 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.6;
   font-feature-settings: 'ss01' on, 'cv11' on;
   -webkit-font-smoothing: antialiased;

@@ -60,13 +60,15 @@ units, frame indices, buttons, nav.
 | Display / hero | `clamp(3rem, 10.4vw, 10.2rem)` | tight, optical | as authored |
 | Section title | `clamp(2.1rem, 4.6vw, 4.2rem)` | tight | sentence |
 | Body | `0.95-1.1rem`, `line-height 1.6` | normal | sentence |
-| Micro label | `0.46-0.6rem` | `0.14-0.22em` | UPPERCASE mono |
+| Micro label | `0.62-0.72rem` (on an 18px root) | `0.14-0.22em` | UPPERCASE mono |
 | Tape / marquee | `0.78rem` | `0.34em` | UPPERCASE mono |
 
 - Micro labels always carry meaning: `FIG. 03`, `CH.04`, `P50`, `TLS/ACME`. If a label would read
   `FEATURES`, delete it.
 - Prose is written, not generated. No filler sentence that could be swapped between projects.
 - Measure caps at ~52-68 characters (`max-width: 52ch` on long bodies).
+- Root is `18px` (`html { font-size: 112.5% }`): a readout for a business owner, not a spec
+  sheet for a 20-year-old. Smallest label never goes below ~11px effective.
 
 ## 4. Geometry
 
