@@ -4,7 +4,7 @@ const b = await chromium.launch({ executablePath: exe, args: ['--no-sandbox','--
 
 const urls = [
   { name: 'home', url: 'http://localhost:4173/' },
-  { name: 'omegaproxy', url: 'http://localhost:4173/work/omegaproxy' },
+  { name: 'signalgate', url: 'http://localhost:4173/work/signalgate' },
   { name: 'discordauth', url: 'http://localhost:4173/work/discordauth' },
   { name: 'adminmc', url: 'http://localhost:4173/work/adminmc' },
   { name: 'omegamc', url: 'http://localhost:4173/work/omegamc' },

@@ -33,7 +33,7 @@ shows the stack, the infrastructure logic and the projects, with honest limitati
 
 ## Content truth
 
-Only real projects (OmegaProxy, DiscordAuth, AdminMC, OmegaMC), real technologies and the real
+Only real projects (SignalGate, DiscordAuth, AdminMC, OmegaMC), real technologies and the real
 health endpoint. No invented metrics, users, awards or performance claims.
 
 ## Direction

@@ -1,5 +1,5 @@
 {
-  "version": "2026-12-02-1",
+  "version": "2026-12-19-1",
   "brand": "Omega",
   "handle": "ItOmegaDev",
   "age": 15,
@@ -99,42 +99,41 @@
       ]
     },
     {
-      "id": "omegaproxy",
-      "name": "OmegaProxy",
+      "id": "signalgate",
+      "name": "SignalGate",
       "category": {
         "uk": "Мережі / проксі",
         "en": "Networking / proxy"
       },
       "year": "2026",
       "status": {
-        "uk": "У розробці",
-        "en": "In development"
+        "uk": "Референс-реалізація",
+        "en": "Reference build"
       },
       "summary": {
-        "uk": "Self-hosted edge-проксі: бінарний мультиплексор тунелів, Go-агент, Node.js control plane і React-дашборд. TLS-термінація, ACME-сертифікати, rate limiting.",
-        "en": "Self-hosted edge reverse proxy: binary tunnel multiplexer, Go CLI agent, Node.js control plane and React dashboard. TLS termination, ACME certificates, rate limiting."
+        "uk": "Self-hosted edge reverse proxy: Go-шлюз із бінарним мультиплексованим тунелем, Go CLI-агент, Node.js control plane і React-дашборд. SNI-TLS, per-IP rate limiting, маршрутизація за субдоменом.",
+        "en": "Self-hosted edge reverse proxy: a Go gateway with a binary multiplexed tunnel, a Go CLI agent, a Node.js control plane and a React dashboard. SNI TLS, per-IP rate limiting, subdomain routing."
       },
       "highlights": [
         {
-          "uk": "Data plane на Go: TLS-термінація, видача сертифікатів, роутинг за Host-заголовком.",
-          "en": "Go data plane: TLS termination, certificate issuance, host-header routing."
+          "uk": "Data plane на Go: SNI-термінація TLS, маршрутизація за субдоменом, per-IP token bucket.",
+          "en": "Go data plane: SNI TLS termination, subdomain routing, per-IP token bucket."
         },
         {
-          "uk": "Власний фреймований протокол тунелю (SYN / DATA / FIN / PING) замість HTTP-обгортки.",
-          "en": "Custom framed tunnel protocol (SYN / DATA / FIN / PING) instead of an HTTP wrapper."
+          "uk": "Власний фреймований протокол тунелю (SYN / DATA / FIN / PING / RST / ACK / METRICS) поверх TLS замість HTTP-обгортки.",
+          "en": "Custom framed tunnel protocol (SYN / DATA / FIN / PING / RST / ACK / METRICS) over TLS instead of an HTTP wrapper."
         },
         {
-          "uk": "Control plane: REST + WebSocket, телеметрія, керування тунелями й сертифікатами.",
-          "en": "Control plane: REST + WebSocket, telemetry, tunnel and certificate management."
+          "uk": "Control plane: життєвий цикл тунелів і токенів, admin/viewer ключі, опційний TOTP, телеметрія і сертифікати. ACME - опційна збірка, типово self-signed.",
+          "en": "Control plane: tunnel and token lifecycle, admin/viewer keys, optional TOTP, telemetry and certificates. ACME is an opt-in build; self-signed by default."
         }
       ],
       "stack": [
         "Go",
         "Node.js",
         "React",
-        "PostgreSQL",
-        "Docker",
-        "Firebase"
+        "Firestore",
+        "Docker"
       ]
     },
     {

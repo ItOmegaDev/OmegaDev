@@ -94,6 +94,8 @@ app.use('/api', (_req, res) => {
 });
 
 const CASE_ID = /^[a-z0-9][a-z0-9-]{0,63}$/;
+/** Slugs published before a project rename; 301 keeps inbound links working. */
+const LEGACY_CASES = new Map([['omegaproxy', 'signalgate']]);
 const notFoundPage = path.join(PUBLIC_DIR, '404.html');
 const indexPage = path.join(PUBLIC_DIR, 'index.html');
 
@@ -123,6 +125,11 @@ app.get(['/work/:id', '/work/:id.html'], (req, res) => {
   const id = req.params.id.replace(/\.html$/, '');
   if (!CASE_ID.test(id)) {
     sendNotFound(res);
+    return;
+  }
+  const renamed = LEGACY_CASES.get(id);
+  if (renamed) {
+    res.redirect(301, `/work/${renamed}`);
     return;
   }
   const file = path.join(PUBLIC_DIR, 'work', `${id}.html`);

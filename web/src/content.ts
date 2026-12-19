@@ -143,23 +143,23 @@ export const workCopy = {
 
 export const projects: Project[] = [
   {
-    id: 'omegaproxy',
+    id: 'signalgate',
     index: '01',
-    name: 'EdgeProxy',
+    name: 'SignalGate',
     year: '2026',
-    status: { uk: 'У розробці', en: 'In development' },
+    status: { uk: 'Референс-реалізація', en: 'Reference build' },
     summary: {
-      uk: 'Self-hosted edge-проксі: Go-шлюз, бінарний мультиплексор тунелів, агент, control plane і дашборд. TLS-термінація, ACME, rate limiting і маршрутизація за хостом.',
-      en: 'Self-hosted edge proxy: a Go gateway, binary tunnel multiplexer, agent, control plane and dashboard. TLS termination, ACME, rate limiting and host routing.',
+      uk: 'Self-hosted edge reverse proxy: Go-шлюз із бінарним мультиплексованим тунелем, Go CLI-агент, Node.js control plane і React-дашборд. SNI-TLS, per-IP rate limiting і маршрутизація за субдоменом.',
+      en: 'Self-hosted edge reverse proxy: a Go gateway with a binary multiplexed tunnel, a Go CLI agent, a Node.js control plane and a React dashboard. SNI TLS, per-IP rate limiting and subdomain routing.',
     },
     role: {
       uk: 'Архітектура, Go-шлюз, протокол тунелю, control plane',
       en: 'Architecture, Go gateway, tunnel protocol, control plane',
     },
     stack: ['Go', 'Node.js', 'React', 'Firestore', 'Docker'],
-    url: 'https://github.com/ItOmegaDev/OmegaProxy',
+    url: 'https://github.com/ItOmegaDev/SignalGate',
     visual: 'monolith',
-    images: ['/work/omegaproxy/dashboard.png'],
+    images: ['/work/signalgate/dashboard.png'],
     chain: ['INTERNET', 'GO GATEWAY :443', 'TUNNEL :4242', 'AGENT', 'LOCAL SERVICE'],
   },
   {
@@ -255,14 +255,14 @@ export const infra = {
     },
     {
       id: 'edge',
-      title: 'EdgeProxy',
+      title: 'SignalGate',
       role: { uk: 'Маршрутизація · reverse proxy', en: 'Routing · reverse proxy' },
       body: {
-        uk: 'Власний reverse proxy на Go: host-маршрутизація, per-IP rate limiting, сертифікати й мультиплексований тунель до внутрішніх сервісів.',
-        en: 'A Go reverse proxy: host routing, per-IP rate limiting, certificates and a multiplexed tunnel to internal services.',
+        uk: 'Власний reverse proxy на Go: маршрутизація за субдоменом, SNI-термінація TLS, per-IP token bucket і TLS-тунель до внутрішніх сервісів.',
+        en: 'A Go reverse proxy: subdomain routing, SNI TLS termination, per-IP token bucket and a TLS tunnel to internal services.',
       },
-      tech: ['Go', 'TLS', 'ACME', 'Rate limiting'],
-      link: { label: 'EdgeProxy', url: 'https://github.com/ItOmegaDev/OmegaProxy' },
+      tech: ['Go', 'TLS', 'Rate limiting', 'Docker'],
+      link: { label: 'SignalGate', url: 'https://github.com/ItOmegaDev/SignalGate' },
     },
     {
       id: 'services',
@@ -393,12 +393,12 @@ export const cv = {
     {
       year: '2026',
       role: { uk: 'Systems Engineer (Go)', en: 'Systems Engineer (Go)' },
-      org: { uk: 'EdgeProxy (self-hosted edge proxy)', en: 'EdgeProxy (self-hosted edge proxy)' },
+      org: { uk: 'SignalGate (self-hosted edge reverse proxy)', en: 'SignalGate (self-hosted edge reverse proxy)' },
       description: {
-        uk: 'Go data plane: TLS-термінація, ACME, хост-маршрутизація, rate limiting. Власний бінарний протокол тунелю (SYN/DATA/FIN/PING). Node.js control plane + React дашборд. Телеметрія, керування сертифікатами.',
-        en: 'Go data plane: TLS termination, ACME, host routing, rate limiting. Custom binary tunnel protocol (SYN/DATA/FIN/PING). Node.js control plane + React dashboard. Telemetry, certificate management.',
+        uk: 'Go data plane: SNI-термінація TLS, маршрутизація за субдоменом, per-IP token bucket. Власний бінарний протокол тунелю (SYN/DATA/FIN/PING/RST/ACK/METRICS) поверх TLS. Go CLI-агент, Node.js control plane + React-дашборд, Firestore через Admin SDK або стан у пам\'яті.',
+        en: 'Go data plane: SNI TLS termination, subdomain routing, per-IP token bucket. Custom binary tunnel protocol (SYN/DATA/FIN/PING/RST/ACK/METRICS) over TLS. Go CLI agent, Node.js control plane + React dashboard, Firestore via Admin SDK or in-memory state.',
       },
-      stack: ['Go', 'Node.js', 'React', 'PostgreSQL', 'Docker', 'TLS', 'ACME'],
+      stack: ['Go', 'Node.js', 'React', 'Firestore', 'Docker', 'TLS'],
     },
     {
       year: '2025',
@@ -529,84 +529,84 @@ export const engagement = [
 ];
 
 export const caseStudies: Record<string, CaseStudy> = {
-  omegaproxy: {
-    id: 'omegaproxy',
+  signalgate: {
+    id: 'signalgate',
     problem: {
-      uk: 'Потрібен власний edge-проксі для self-hosted інфраструктури: TLS-термінація, ACME-сертифікати, rate limiting, маршрутизація за Host-заголовком, мультиплексовані тунелі до внутрішніх сервісів без публічних портів.',
-      en: 'Need a custom edge proxy for self-hosted infrastructure: TLS termination, ACME certificates, rate limiting, host-header routing, multiplexed tunnels to internal services without public ports.',
+      uk: 'Потрібен власний ingress для self-hosted інфраструктури: SNI-термінація TLS, маршрутизація за субдоменом, per-IP rate limiting і мультиплексовані тунелі до внутрішніх сервісів без публічних портів. Плюс публічний репозиторій як референс-реалізація, а не приватний скрипт.',
+      en: 'Need a custom ingress for self-hosted infrastructure: SNI TLS termination, subdomain routing, per-IP rate limiting, multiplexed tunnels to internal services without public ports. Plus a public repository as a reference implementation, not a private script.',
     },
     approach: {
-      uk: 'Data plane на Go 1.22: власний фреймований протокол тунелю (SYN/DATA/FIN/PING) замість HTTP-обгортки. TLS-термінація з автоматичним ACME. Control plane на Node.js/Express + React дашборд: телеметрія, керування тунелями, сертифікатами. PostgreSQL для стану, Docker для ізоляції.',
-      en: 'Go 1.22 data plane: custom framed tunnel protocol (SYN/DATA/FIN/PING) instead of HTTP wrapper. TLS termination with automated ACME. Node.js/Express control plane + React dashboard: telemetry, tunnel and certificate management. PostgreSQL for state, Docker for isolation.',
+      uk: 'Go 1.22 gateway: власний фреймований протокол тунелю (SYN/DATA/FIN/PING/RST/ACK/METRICS) поверх TLS замість HTTP-обгортки, SNI-термінація, маршрутизація за субдоменом, token bucket на IP. Go CLI-агент із per-tunnel токеном і телеметрією. Node.js/Express control plane + React-дашборд: життєвий цикл тунелів і токенів, ключі admin/viewer, опційний TOTP, метадані сертифікатів. Firestore через Admin SDK або стан у пам\'яті. Docker: шлюз публікує 80/443/4242, дашборд - тільки loopback.',
+      en: 'Go 1.22 gateway: a custom framed tunnel protocol (SYN/DATA/FIN/PING/RST/ACK/METRICS) over TLS instead of an HTTP wrapper, SNI termination, subdomain routing, per-IP token bucket. Go CLI agent with a per-tunnel token and telemetry. Node.js/Express control plane + React dashboard: tunnel and token lifecycle, admin/viewer keys, optional TOTP, certificate metadata. Firestore via Admin SDK or in-memory state. Docker: the gateway publishes 80/443/4242, the dashboard stays on loopback.',
     },
     result: {
-      uk: 'Працюючий edge, що термінує TLS, видає сертифікати, мультиплексує десятки тунелів на одному порту. Dashboard показує live-метрики. Жодного публічного порту окрім 80/443. Готовий до розширення: WAF, caching, auth gateway.',
-      en: 'Working edge that terminates TLS, issues certificates, multiplexes dozens of tunnels on one port. Dashboard shows live metrics. Zero public ports except 80/443. Extensible: WAF, caching, auth gateway ready.',
+      uk: 'Робочий self-hosted edge як референс-реалізація: єдині публічні порти 80/443 плюс TLS-тунель 4242, deny-by-default реєстрація тунелів, токени зберігаються лише як SHA-256, control plane за loopback. ACME вмикається опційно збіркою -tags acme; типово шлюз видає self-signed ECDSA сертифікати, і README говорить про це прямо. CI: go vet/test, tsc, unit-тести, gitleaks і DAST (OWASP ZAP) для control plane.',
+      en: 'A working self-hosted edge as a reference implementation: the only public ports are 80/443 plus the TLS tunnel on 4242, tunnel registration is deny-by-default, tokens are stored only as SHA-256, the control plane stays on loopback. ACME is opt-in via the -tags acme build; by default the gateway issues self-signed ECDSA certificates, and the README says so. CI: go vet/test, tsc, unit tests, gitleaks and DAST (OWASP ZAP) against the control plane.',
     },
     metrics: [
       { label: { uk: 'Data plane', en: 'Data plane' }, value: 'Go 1.22' },
-      { label: { uk: 'TLS/ACME', en: 'TLS/ACME' }, value: 'auto' },
-      { label: { uk: 'Protocol', en: 'Protocol' }, value: 'custom binary' },
-      { label: { uk: 'Tunnels/port', en: 'Tunnels/port' }, value: '10+' },
-      { label: { uk: 'Latency overhead', en: 'Latency overhead' }, value: '<1ms' },
+      { label: { uk: 'Tunnel wire', en: 'Tunnel wire' }, value: 'TLS + mTLS' },
+      { label: { uk: 'Agent conns', en: 'Agent conns' }, value: '1024' },
+      { label: { uk: 'Rate limit', en: 'Rate limit' }, value: '100 rps / 150 burst' },
+      { label: { uk: 'Token at rest', en: 'Token at rest' }, value: 'SHA-256' },
     ],
     gallery: [
       {
-        src: '/work/omegaproxy/dashboard.png',
-        alt: { uk: 'Дашборд EdgeProxy - вузол, тунель, RPS, затримка p50/p95/p99', en: 'EdgeProxy dashboard - node, tunnel, RPS, p50/p95/p99 latency' },
+        src: '/work/signalgate/dashboard.png',
+        alt: { uk: 'Дашборд SignalGate - огляд: RPS, затримка p50/p95/p99 і архітектура Traffic Mesh', en: 'SignalGate dashboard - overview: RPS, p50/p95/p99 latency and the Traffic Mesh architecture' },
       },
     ],
     details: [
       {
         title: { uk: 'Дріт тунелю', en: 'Tunnel wire' },
         body: {
-          uk: 'Тунель - один TCP-стрім із власним кадруванням: тип кадру (SYN/DATA/FIN/PING), ідентифікатор потоку, довжина. HTTP-обгортки немає, тому один канал несе довільну кількість запитів, і кожен потік закривається окремо - повільний запит не блокує решту.',
-          en: 'The tunnel is one TCP stream with its own framing: frame type (SYN/DATA/FIN/PING), stream id, length. No HTTP wrapper, so a single channel carries any number of requests, and each stream closes on its own - a slow request does not block the others.',
+          uk: 'Тунель - один TLS-стрім із власним кадруванням: тип кадру (SYN/DATA/FIN/PING/RST/ACK/METRICS), ідентифікатор потоку, довжина. HTTP-обгортки немає, тому один канал несе довільну кількість запитів, кожен потік закривається окремо, а ACK-кадри тримають вікно потоку. Метрики агента йдуть тим самим дротом.',
+          en: 'The tunnel is one TLS stream with its own framing: frame type (SYN/DATA/FIN/PING/RST/ACK/METRICS), stream id, length. No HTTP wrapper, so a single channel carries any number of requests, each stream closes on its own, and ACK frames carry the stream window. Agent metrics travel the same wire.',
         },
         rows: [
           { key: 'FRAME', value: { uk: 'type + stream + len', en: 'type + stream + len' } },
-          { key: 'AUTH', value: { uk: 'токен на тунель, хеш у стані', en: 'per-tunnel token, hashed at rest' } },
-          { key: 'PORT', value: { uk: '4242, TLS опційно', en: '4242, TLS optional' } },
-          { key: 'UNKNOWN STREAM', value: { uk: 'кадр відкидається', en: 'frame dropped' } },
+          { key: 'AUTH', value: { uk: 'токен на тунель, SHA-256 у стані', en: 'per-tunnel token, SHA-256 at rest' } },
+          { key: 'WIRE', value: { uk: 'TLS типово, mTLS через -tunnel-ca', en: 'TLS by default, mTLS via -tunnel-ca' } },
+          { key: 'PORT', value: { uk: '4242', en: '4242' } },
         ],
       },
       {
         title: { uk: 'Data plane', en: 'Data plane' },
         body: {
-          uk: 'Go-шлюз тримає єдині публічні порти 80 і 443: маршрутизація за Host, SNI-термінація TLS, ACME для сертифікатів, per-IP token bucket. Ніякого nginx перед ним - вся логіка входу в одному процесі, без зайвого проксі-стрибка на шляху запиту.',
-          en: 'The Go gateway holds the only public ports, 80 and 443: host routing, SNI TLS termination, ACME certificates, per-IP token bucket. No nginx in front - the whole ingress lives in one process, without an extra proxy hop on the request path.',
+          uk: 'Go-шлюз тримає публічні порти 80, 443 і 4242: маршрутизація за субдоменом, SNI-термінація TLS, per-IP token bucket (100 rps, burst 150). Приватний IPC для control plane слухає 8081 зі спільним секретом і не виходить за Docker-мережу. Сертифікати типово self-signed ECDSA; Let\'s Encrypt вмикається збіркою -tags acme і прапорцями -acme.',
+          en: 'The Go gateway holds the public ports 80, 443 and 4242: subdomain routing, SNI TLS termination, per-IP token bucket (100 rps, burst 150). The private control-plane IPC listens on 8081 with a shared secret and stays inside the Docker network. Certificates are self-signed ECDSA by default; Let\'s Encrypt is enabled with a -tags acme build and the -acme flags.',
         },
         rows: [
-          { key: 'INGRESS', value: { uk: '80 / 443, більше нічого', en: '80 / 443, nothing else' } },
-          { key: 'ROUTING', value: { uk: 'за Host-заголовком', en: 'by host header' } },
+          { key: 'INGRESS', value: { uk: '80 / 443 / 4242', en: '80 / 443 / 4242' } },
+          { key: 'ROUTING', value: { uk: 'за субдоменом', en: 'by subdomain' } },
           { key: 'LIMITER', value: { uk: 'token bucket на IP', en: 'token bucket per IP' } },
-          { key: 'CERTS', value: { uk: 'ACME, автоматично', en: 'ACME, automatic' } },
+          { key: 'CERTS', value: { uk: 'self-signed типово, ACME opt-in', en: 'self-signed by default, ACME opt-in' } },
         ],
       },
       {
         title: { uk: 'Control plane', en: 'Control plane' },
         body: {
-          uk: 'Node.js/Express керує життєвим циклом тунелів і токенів, збирає телеметрію та віддає дашборд. Він не проксіює трафік: зі шлюзом спілкується через приватний IPC зі спільним секретом, слухає loopback і назовні не виставлений.',
-          en: 'Node.js/Express owns the tunnel and token lifecycle, aggregates telemetry and serves the dashboard. It never proxies traffic: it talks to the gateway over private IPC with a shared secret, listens on loopback and is not exposed.',
+          uk: 'Node.js/Express керує життєвим циклом тунелів і токенів, збирає телеметрію та віддає дашборд. Він не проксіює трафік: зі шлюзом спілкується через приватний IPC зі спільним секретом, слухає loopback і назовні не виставлений. Доступ - іменовані ключі admin/viewer, опційно TOTP; токен агента показується один раз, далі зберігається хеш і є ротація.',
+          en: 'Node.js/Express owns the tunnel and token lifecycle, aggregates telemetry and serves the dashboard. It never proxies traffic: it talks to the gateway over private IPC with a shared secret, listens on loopback and is not exposed. Access uses named admin/viewer keys with optional TOTP; an agent token is shown once, then only its hash is kept, and rotation is available.',
         },
         rows: [
           { key: 'LISTEN', value: { uk: '127.0.0.1:3000', en: '127.0.0.1:3000' } },
           { key: 'IPC', value: { uk: '8081 + спільний секрет', en: '8081 + shared secret' } },
-          { key: 'STORE', value: { uk: 'Firestore через Admin SDK', en: 'Firestore via Admin SDK' } },
-          { key: 'FALLBACK', value: { uk: 'стан у пам\'яті', en: 'in-memory state' } },
+          { key: 'STORE', value: { uk: 'Firestore або пам\'ять', en: 'Firestore or in-memory' } },
+          { key: 'AUTH', value: { uk: 'admin / viewer + TOTP', en: 'admin / viewer + TOTP' } },
         ],
       },
       {
         title: { uk: 'Поведінка при відмовах', en: 'Failure behaviour' },
         body: {
-          uk: 'Авторизація deny by default: без валідного токена потік не реєструється взагалі. Якщо control plane впав, шлюз продовжує обслуговувати вже підключені тунелі. Якщо Firestore не налаштований - стан живе в пам\'яті, і дашборд каже про це прямо, а не вдає персистентність.',
-          en: 'Authorization is deny by default: without a valid token the stream is never registered. If the control plane dies, the gateway keeps serving tunnels that are already connected. Without Firestore, state lives in memory and the dashboard says so instead of pretending to persist.',
+          uk: 'Авторизація deny by default: без валідного токена, з неактивним тунелем або порожнім хешем потік не реєструється взагалі. Якщо control plane впав, шлюз продовжує обслуговувати вже підключені тунелі. Якщо Firestore не налаштований - стан живе в пам\'яті, і дашборд каже про це прямо, а не вдає персистентність.',
+          en: 'Authorization is deny by default: without a valid token, with an inactive tunnel or an empty hash the stream is never registered. If the control plane dies, the gateway keeps serving tunnels that are already connected. Without Firestore, state lives in memory and the dashboard says so instead of pretending to persist.',
         },
         rows: [
           { key: 'NO TOKEN', value: { uk: 'потік відхилено', en: 'stream refused' } },
           { key: 'CONTROL DOWN', value: { uk: 'живі тунелі працюють', en: 'live tunnels keep running' } },
           { key: 'NO STORE', value: { uk: 'у пам\'яті, позначено в UI', en: 'in-memory, flagged in UI' } },
-          { key: 'PUBLIC PORTS', value: { uk: 'тільки 80 / 443', en: '80 / 443 only' } },
+          { key: 'PUBLIC PORTS', value: { uk: '80 / 443 / 4242', en: '80 / 443 / 4242' } },
         ],
       },
     ],

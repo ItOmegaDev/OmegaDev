@@ -13,7 +13,7 @@ const pages = [
   { name: 'about', url: base, scroll: '#about' },
   { name: 'cv', url: base, scroll: '#cv' },
   { name: 'contact', url: base, scroll: '#contact' },
-  { name: 'omegaproxy', url: 'https://dev.0mega.pp.ua/work/omegaproxy', scroll: null },
+  { name: 'signalgate', url: 'https://dev.0mega.pp.ua/work/signalgate', scroll: null },
   { name: 'discordauth', url: 'https://dev.0mega.pp.ua/work/discordauth', scroll: null },
   { name: 'adminmc', url: 'https://dev.0mega.pp.ua/work/adminmc', scroll: null },
   { name: 'omegamc', url: 'https://dev.0mega.pp.ua/work/omegamc', scroll: null },

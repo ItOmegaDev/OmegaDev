@@ -24,8 +24,8 @@ that reports what you are looking at.
 | Section | What lives there |
 | --- | --- |
 | CH.00 Signal | hero headline whose letters ride the same `wave()` that draws the trace |
-| CH.01 Systems | four records, hover preview pinned to the pointer (a capture or the data path), case study links |
-| CH.02 Topology | interactive logical diagram: Internet → EdgeProxy → Services → Data → Monitoring |
+| CH.01 Systems | four records, hover reveals the case cue, each links to its case study |
+| CH.02 Topology | interactive logical diagram: Internet → SignalGate → Services → Data → Monitoring |
 | CH.03 Tooling | capability ledger with a scrolling keyword tape |
 | CH.04 Offer | four transparent price cards, inclusions, delivery windows |
 | CH.05 Operator | statement, principles, track record |
@@ -44,8 +44,8 @@ The instrument chrome is real, not decorative:
   frequency, scan progress), and a seven-channel rail with an active tick.
 - **Command palette** - `⌘K` / `Ctrl+K` over every channel, case and contact; fuzzy filter, arrow keys,
   focus trap, `role="dialog"`. The whole site is reachable without a mouse.
-- **Probe cursor** (`Cursor.tsx`) - crosshair with live coordinates and a `data-cursor` label, lerped,
-  only on fine pointers, native cursor preserved for inputs.
+- **Probe cursor** (`Cursor.tsx`) - crosshair with a `data-cursor` label that flips near viewport
+  edges, lerped, only on fine pointers, native cursor preserved for inputs.
 - **Case film** - the case study is a horizontal strip driven by vertical scroll, with a real HUD
   scrubber and frame numbers; below 860px or under reduced motion it becomes a plain vertical read.
 - **Mark** - one vermilion trace inside faint registration marks on near-black
@@ -53,7 +53,7 @@ The instrument chrome is real, not decorative:
   touch icon, the PWA icons and a maskable variant. No letterform in the mark.
 
 Case study pages (`/work/:id`) - dedicated routes for each project:
-- **EdgeProxy** - Go data plane, custom binary tunnel protocol, ACME, Node.js control plane + React dashboard
+- **SignalGate** - Go data plane, custom binary tunnel protocol, SNI TLS, Node.js control plane + React dashboard
 - **DiscordAuth** - Velocity/Paper plugin, Discord verification + BCrypt, IP-bound sessions, PlaceholderAPI
 - **AdminMC** - role-based permissions, command blocking, timed bans, vanish, audit log
 - **OmegaMC** - Velocity + Purpur network, Geyser/Floodgate cross-platform, daily operations
@@ -62,9 +62,9 @@ Each case is four narrative frames (brief, problem, approach, result) plus four 
 that go one level deeper - tunnel framing, auth path, permission model, failure behaviour - written
 from the source, not invented for a screenshot.
 
-There is exactly one real capture in the repository: the EdgeProxy dashboard. The other cases ship
+There is exactly one real capture in the repository: the SignalGate dashboard. The other cases ship
 no mock images at all. Where a project has no capture, the hero figure becomes a structural plate
-of its data path (`INTERNET -> gateway -> tunnel -> agent -> service`) instead of a drawing of UI
+of its data path (`INTERNET -> SignalGate gateway -> tunnel -> agent -> service`) instead of a drawing of UI
 that does not exist. That is a deliberate rule: an instrument does not fake its own readings.
 
 Case pages keep the lightbox, keyboard frame navigation and focus handling; tabbing into an
@@ -92,7 +92,7 @@ off-screen frame scrolls the strip to it.
 ![Command palette](docs/screenshots/palette-desktop.png)
 
 **Case study pages (desktop + mobile):**
-- EdgeProxy: `docs/screenshots/omegaproxy-desktop.png`, `docs/screenshots/omegaproxy-mobile.png`
+- SignalGate: `docs/screenshots/signalgate-desktop.png`, `docs/screenshots/signalgate-mobile.png`
 - DiscordAuth: `docs/screenshots/discordauth-desktop.png`, `docs/screenshots/discordauth-mobile.png`
 - AdminMC: `docs/screenshots/adminmc-desktop.png`, `docs/screenshots/adminmc-mobile.png`
 - OmegaMC: `docs/screenshots/omegamc-desktop.png`, `docs/screenshots/omegamc-mobile.png`
@@ -136,7 +136,7 @@ web/
     NotFound.tsx         prerendered 404 page ("no carrier")
   src/signal/engine.ts   channel modes, shared wave(), mutable store
   src/signal/SignalCanvas.tsx  the scope: stacked traces, trigger sweep, reduced-motion frame
-  src/signal/Cursor.tsx  probe cursor with coordinates and labels
+  src/signal/Cursor.tsx  probe cursor with a label that flips near viewport edges
   src/signal/Palette.tsx ⌘K command surface over channels, cases and contacts
   src/content.ts         all copy and project/infra data, typed
   src/components/T.tsx   renders both languages, CSS picks one
@@ -145,7 +145,7 @@ web/
   src/styles.css         design tokens, section layout, responsive rules
   src/styles-v3.css      instrument layer: bezel, rail, probe, palette, film, chapter headers
   public/theme-init.js   restores theme/lang before first paint (external, CSP-safe)
-  public/                avatar, brand icon set, manifest, work/<id>/ diagrams
+  public/                avatar, brand icon set, manifest, work/<id>/ captures
 api/
   src/server.js          Express - /api/profile, /api/health, serves prerendered routes
   src/db.js              Mongoose models, connection, versioned seeding
@@ -164,7 +164,8 @@ How the pieces behave:
   markup on the client. No inline scripts, so the edge CSP stays `script-src 'self'`.
 - **Express maps clean URLs to those files.** `/` serves `index.html`, `/work/:id` (and
   `/work/:id.html`) serves `work/<id>.html` before `express.static` runs, and unknown paths serve
-  `404.html` with status 404. Sibling asset folders like `/work/<id>/hero.svg` are served by static.
+  `404.html` with status 404. Sibling asset folders like `/work/<id>/dashboard.png` are served by static.
+  `/work/omegaproxy` answers 301 to `/work/signalgate` (legacy slug from before the rename).
   The edge proxy must pass `/work/*` through unchanged - no rewrite or `strip_path_prefix`.
 - **Both languages in the DOM.** `T` renders a `uk` and an `en` span; `html[data-lang]` decides which
   one is visible. The prerendered page therefore contains the full text in both languages.
@@ -269,14 +270,14 @@ ssh -p 5555 omega@k.ipit.ooo 'docker exec landing-dev-db mongodump --db landing 
 - [x] Build-time prerender for SEO without weakening the CSP
 - [x] Dark / light theme and UK / EN with animated transitions
 - [x] Reduced-motion fallbacks for the scope, the film strip and all transitions
-- [x] Dedicated case study pages (`/work/omegaproxy`, `/work/discordauth`, `/work/adminmc`, `/work/omegamc`)
+- [x] Dedicated case study pages (`/work/signalgate`, `/work/discordauth`, `/work/adminmc`, `/work/omegamc`)
 - [x] Drag-swipe gallery with 1:1 finger tracking, keyboard, lightbox
 - [x] Services + Pricing with transparent cards
 - [x] CV with timeline stagger reveal
 - [x] Production deployment to `dev.0mega.pp.ua` with CSP `script-src 'self'`
 - [ ] `og:image` generated at build time instead of reusing the avatar
 - [ ] Real observability data behind the Monitoring node, only if a safe public endpoint exists
-- [x] Real capture where one exists (EdgeProxy dashboard); placeholder screenshots deleted
+- [x] Real capture where one exists (SignalGate dashboard); placeholder screenshots deleted
 - [ ] Capture the remaining three projects as they gain a browser-facing panel
 
 ## License
