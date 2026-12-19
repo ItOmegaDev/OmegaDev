@@ -28,3 +28,17 @@ links, so the geometry survives every breakpoint.
 
 **Signal:** an interactive highlight exposes a gap that static decoration hides. If a polygon only
 looks right at one width, it is wrong at the others.
+
+## 2026-12-19 - a rename is a URL contract, not just a string swap
+
+**Root cause:** the edge proxy project was renamed and moved repos (OmegaProxy/EdgeProxy ->
+SignalGate), and its old case slug `/work/omegaproxy` existed only as a prerendered file and an
+asset folder. Swapping the visible name without touching the route would have left an orphan URL,
+and the API server maps `/work/:id` straight to `dist/work/<id>.html`.
+
+**Rule:** when a project id changes, update the slug and asset folder, then keep the old slug alive
+with an explicit 301 in the server route map and a README note. Do not keep a misleading id just to
+avoid the redirect.
+
+**Signal:** any rename that touches a public path: grep the old id across content, routes, static
+files and server routing before committing.
